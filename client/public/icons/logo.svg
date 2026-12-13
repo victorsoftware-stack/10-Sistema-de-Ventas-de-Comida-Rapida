@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="brand-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E63946"/>
+      <stop offset="100%" stop-color="#FB8500"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="30" fill="url(#brand-bg)"/>
+  <!-- Stylized smiling street burger emblem -->
+  <path d="M26 56 C26 30, 44 24, 64 24 C84 24, 102 30, 102 56 Z" fill="#FFB703"/>
+  <ellipse cx="48" cy="40" rx="4" ry="2" fill="#FFFBEB" transform="rotate(-18 48 40)"/>
+  <ellipse cx="64" cy="34" rx="4" ry="2" fill="#FFFBEB"/>
+  <ellipse cx="80" cy="40" rx="4" ry="2" fill="#FFFBEB" transform="rotate(18 80 40)"/>
+  <path d="M22 64 Q36 56 50 64 T78 64 T106 64" stroke="#4ADE80" stroke-width="8" stroke-linecap="round" fill="none"/>
+  <rect x="24" y="70" width="80" height="14" rx="7" fill="#4A1D10"/>
+  <path d="M28 70 L100 70 L90 82 L64 74 L42 84 Z" fill="#FDE047"/>
+  <path d="M28 88 Q28 104 46 104 L82 104 Q100 104 100 88 Z" fill="#FFB703"/>
+</svg>

@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg-sal" cx="50%" cy="45%" r="65%">
+      <stop offset="0%" stop-color="#FEF9C3"/>
+      <stop offset="55%" stop-color="#FBBF24"/>
+      <stop offset="100%" stop-color="#EA580C"/>
+    </radialGradient>
+    <filter id="drop4" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="10" stdDeviation="8" flood-color="#431407" flood-opacity="0.32"/>
+    </filter>
+  </defs>
+  <rect width="400" height="400" rx="28" fill="url(#bg-sal)"/>
+  <circle cx="328" cy="78" r="34" fill="#FFFFFF" opacity="0.22"/>
+  <ellipse cx="200" cy="340" rx="145" ry="20" fill="#7C2D12" opacity="0.28"/>
+  <g filter="url(#drop4)">
+    <!-- Pile of Golden French Fries -->
+    <g stroke="#B45309" stroke-width="2">
+      <rect x="96" y="102" width="24" height="128" rx="7" fill="#FACC15" transform="rotate(-18 108 166)"/>
+      <rect x="128" y="88" width="24" height="136" rx="7" fill="#FDE047" transform="rotate(-10 140 156)"/>
+      <rect x="164" y="82" width="24" height="142" rx="7" fill="#FBBF24" transform="rotate(-3 176 153)"/>
+      <rect x="200" y="80" width="24" height="144" rx="7" fill="#FDE047" transform="rotate(4 212 152)"/>
+      <rect x="236" y="88" width="24" height="136" rx="7" fill="#FACC15" transform="rotate(12 248 156)"/>
+      <rect x="270" y="102" width="24" height="128" rx="7" fill="#FBBF24" transform="rotate(20 282 166)"/>
+      <rect x="114" y="122" width="24" height="118" rx="7" fill="#FDE047" transform="rotate(-12 126 181)"/>
+      <rect x="184" y="114" width="24" height="126" rx="7" fill="#FACC15" transform="rotate(2 196 177)"/>
+      <rect x="252" y="120" width="24" height="120" rx="7" fill="#FDE047" transform="rotate(14 264 180)"/>
+    </g>
+    <!-- Seared Sliced Sausages (Salchichas) -->
+    <g>
+      <ellipse cx="136" cy="170" rx="24" ry="15" fill="#B91C1C" stroke="#7F1D1D" stroke-width="3" transform="rotate(-14 136 170)"/>
+      <ellipse cx="136" cy="170" rx="15" ry="8" fill="#FCA5A5" opacity="0.55" transform="rotate(-14 136 170)"/>
+      <ellipse cx="198" cy="154" rx="26" ry="16" fill="#DC2626" stroke="#7F1D1D" stroke-width="3" transform="rotate(6 198 154)"/>
+      <ellipse cx="198" cy="154" rx="16" ry="9" fill="#FCA5A5" opacity="0.55" transform="rotate(6 198 154)"/>
+      <ellipse cx="262" cy="172" rx="24" ry="15" fill="#B91C1C" stroke="#7F1D1D" stroke-width="3" transform="rotate(16 262 172)"/>
+      <ellipse cx="262" cy="172" rx="15" ry="8" fill="#FCA5A5" opacity="0.55" transform="rotate(16 262 172)"/>
+      <ellipse cx="164" cy="202" rx="24" ry="15" fill="#DC2626" stroke="#7F1D1D" stroke-width="3" transform="rotate(-8 164 202)"/>
+      <ellipse cx="234" cy="202" rx="24" ry="15" fill="#B91C1C" stroke="#7F1D1D" stroke-width="3" transform="rotate(10 234 202)"/>
+    </g>
+    <!-- Gooey Melted Cheddar Pour -->
+    <path d="M98 186 Q136 164 176 184 Q202 166 232 184 Q270 166 304 190 L296 226 Q274 204 256 234 Q236 206 206 238 Q178 206 150 234 Q124 208 104 226 Z" fill="#F59E0B" opacity="0.92"/>
+    <path d="M112 186 Q152 174 194 188 Q236 174 288 190" stroke="#FEF08A" stroke-width="6" fill="none" stroke-linecap="round" opacity="0.7"/>
+    <!-- Crispy Bacon Bits & Green Onion -->
+    <g fill="#7F1D1D">
+      <rect x="148" y="182" width="12" height="8" rx="2" transform="rotate(20 154 186)"/>
+      <rect x="210" y="176" width="13" height="9" rx="2" transform="rotate(-15 216 180)"/>
+      <rect x="248" y="192" width="12" height="8" rx="2" transform="rotate(30 254 196)"/>
+      <rect x="178" y="206" width="12" height="8" rx="2" transform="rotate(-22 184 210)"/>
+    </g>
+    <g fill="#22C55E">
+      <circle cx="166" cy="176" r="4.5"/>
+      <circle cx="232" cy="186" r="4.5"/>
+      <circle cx="196" cy="196" r="4"/>
+      <circle cx="132" cy="202" r="4"/>
+    </g>
+    <!-- Pink & Garlic Sauce Swirls -->
+    <path d="M106 196 Q130 180 154 196 T202 196 T250 196 T294 196" stroke="#FB7185" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <path d="M118 208 Q144 192 170 208 T222 208 T280 208" stroke="#FFFBEB" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <!-- Classic Street-Food Red & White Tray -->
+    <path d="M68 214 L332 214 L302 326 Q298 336 286 336 L114 336 Q102 336 98 326 Z" fill="#DC2626"/>
+    <!-- White Checkered Band -->
+    <path d="M78 242 L322 242 L314 274 L86 274 Z" fill="#FFFBEB"/>
+    <g fill="#DC2626">
+      <rect x="92" y="242" width="24" height="16"/>
+      <rect x="140" y="242" width="24" height="16"/>
+      <rect x="188" y="242" width="24" height="16"/>
+      <rect x="236" y="242" width="24" height="16"/>
+      <rect x="284" y="242" width="24" height="16"/>
+      <rect x="116" y="258" width="24" height="16"/>
+      <rect x="164" y="258" width="24" height="16"/>
+      <rect x="212" y="258" width="24" height="16"/>
+      <rect x="260" y="258" width="24" height="16"/>
+    </g>
+    <!-- Basket Rim -->
+    <rect x="62" y="206" width="276" height="18" rx="9" fill="#991B1B"/>
+  </g>
+</svg>

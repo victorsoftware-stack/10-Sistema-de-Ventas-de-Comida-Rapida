@@ -1,0 +1,93 @@
+@import "tailwindcss";
+@import "@fontsource/fredoka/500.css";
+@import "@fontsource/fredoka/600.css";
+@import "@fontsource/fredoka/700.css";
+@import "@fontsource/nunito/400.css";
+@import "@fontsource/nunito/600.css";
+@import "@fontsource/nunito/700.css";
+@import "@fontsource/nunito/800.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Fredoka", ui-rounded, "Comic Sans MS", system-ui, sans-serif;
+  --font-sans: "Nunito", ui-sans-serif, system-ui, sans-serif;
+
+  --color-ketchup: #E63946;
+  --color-ketchup-dark: #C81D2B;
+  --color-cheddar: #FFB703;
+  --color-grill: #FB8500;
+  --color-lettuce: #2A9D8F;
+  --color-cream: #FFFBF2;
+  --color-bun: #FAF1E2;
+  --color-charcoal: #14110F;
+  --color-slate-warm: #221C18;
+  --color-ember: #2E2520;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-cream);
+    color: #2B1D16;
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+
+  html.dark {
+    background-color: var(--color-charcoal);
+    color: #FFF7EB;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+    letter-spacing: 0.01em;
+  }
+}
+
+/* Custom warm appetizing scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(230, 57, 70, 0.28);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(230, 57, 70, 0.5);
+}
+
+/* Street-food dashed ticket edge */
+.ticket-edge {
+  background-image: radial-gradient(circle at 8px 0, transparent 5px, currentColor 5.5px);
+  background-size: 16px 8px;
+}
+
+/* Print styles: print only the receipt cleanly */
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+  #printable-receipt,
+  #printable-receipt * {
+    visibility: visible !important;
+  }
+  #printable-receipt {
+    position: fixed !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 80mm !important;
+    margin: 0 !important;
+    padding: 12px !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+}

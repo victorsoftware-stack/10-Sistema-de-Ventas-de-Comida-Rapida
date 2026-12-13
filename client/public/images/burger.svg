@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg-burger" cx="50%" cy="45%" r="65%">
+      <stop offset="0%" stop-color="#FFF3D1"/>
+      <stop offset="55%" stop-color="#FFD166"/>
+      <stop offset="100%" stop-color="#E85D04"/>
+    </radialGradient>
+    <linearGradient id="bun-top" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#F6A623"/>
+      <stop offset="55%" stop-color="#D97706"/>
+      <stop offset="100%" stop-color="#B45309"/>
+    </linearGradient>
+    <linearGradient id="patty" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#6B2D19"/>
+      <stop offset="50%" stop-color="#4A1D10"/>
+      <stop offset="100%" stop-color="#2D1008"/>
+    </linearGradient>
+    <linearGradient id="cheese" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFE066"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+    <filter id="drop" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="10" stdDeviation="8" flood-color="#4A1D10" flood-opacity="0.32"/>
+    </filter>
+  </defs>
+  <rect width="400" height="400" rx="28" fill="url(#bg-burger)"/>
+  <!-- Subtle warm bokeh circles -->
+  <circle cx="68" cy="72" r="36" fill="#FFFFFF" opacity="0.22"/>
+  <circle cx="338" cy="86" r="24" fill="#FFF7ED" opacity="0.25"/>
+  <circle cx="326" cy="316" r="44" fill="#DC2626" opacity="0.16"/>
+  <!-- Wooden board shadow -->
+  <ellipse cx="200" cy="336" rx="145" ry="22" fill="#7C2D12" opacity="0.28"/>
+  <g filter="url(#drop)">
+    <!-- Bottom Bun -->
+    <path d="M88 286 Q88 320 132 322 L268 322 Q312 320 312 286 Z" fill="url(#bun-top)"/>
+    <rect x="88" y="280" width="224" height="16" rx="8" fill="#FBBF24"/>
+    <!-- House Pink Sauce -->
+    <path d="M92 276 Q125 292 160 278 Q195 294 235 278 Q272 292 308 276 L305 268 L95 268 Z" fill="#FB7185"/>
+    <!-- Bottom Patty -->
+    <rect x="80" y="240" width="240" height="34" rx="16" fill="url(#patty)"/>
+    <path d="M110 248 L128 266 M158 248 L176 266 M206 248 L224 266 M254 248 L272 266" stroke="#240C06" stroke-width="4" stroke-linecap="round" opacity="0.55"/>
+    <!-- Lower Melted Cheddar -->
+    <path d="M82 240 L318 240 L312 256 L278 250 L252 274 L222 248 L178 268 L148 248 L112 264 L88 252 Z" fill="url(#cheese)"/>
+    <!-- Top Patty -->
+    <rect x="82" y="206" width="236" height="34" rx="16" fill="url(#patty)"/>
+    <path d="M120 214 L138 232 M170 214 L188 232 M220 214 L238 232 M268 214 L286 232" stroke="#240C06" stroke-width="4" stroke-linecap="round" opacity="0.55"/>
+    <!-- Top Melted Cheddar Drip -->
+    <path d="M84 206 L316 206 L310 226 L284 220 L264 246 L236 218 L194 242 L162 216 L124 238 L92 220 Z" fill="url(#cheese)"/>
+    <!-- Crispy Bacon Wave -->
+    <path d="M86 196 Q120 182 156 196 T228 196 T314 194 L310 208 Q272 218 236 206 T162 208 T88 208 Z" fill="#991B1B"/>
+    <path d="M96 201 Q130 190 162 201 T234 201 T304 200" stroke="#FECACA" stroke-width="3.5" fill="none" stroke-linecap="round" opacity="0.75"/>
+    <!-- Juicy Tomato Slices -->
+    <rect x="94" y="176" width="106" height="18" rx="9" fill="#EF4444"/>
+    <rect x="200" y="176" width="106" height="18" rx="9" fill="#DC2626"/>
+    <rect x="104" y="180" width="84" height="5" rx="2.5" fill="#FCA5A5" opacity="0.5"/>
+    <!-- Fresh Crisp Lettuce -->
+    <path d="M74 176 Q92 152 118 168 Q144 148 172 166 Q200 148 228 166 Q256 148 284 168 Q310 152 326 176 Q304 188 278 178 Q248 192 218 178 Q186 192 154 178 Q122 192 94 180 Z" fill="#22C55E"/>
+    <path d="M88 172 Q122 162 156 172 T228 172 T312 172" stroke="#86EFAC" stroke-width="3" fill="none" opacity="0.7"/>
+    <!-- Toasted Brioche Crown -->
+    <path d="M86 164 C86 92, 134 74, 200 74 C266 74, 314 92, 314 164 Z" fill="url(#bun-top)"/>
+    <!-- Gloss highlight -->
+    <path d="M126 100 C156 84, 212 82, 254 96" stroke="#FEF3C7" stroke-width="10" stroke-linecap="round" fill="none" opacity="0.45"/>
+    <!-- Sesame Seeds -->
+    <g fill="#FFFBEB">
+      <ellipse cx="145" cy="112" rx="7" ry="3.5" transform="rotate(-22 145 112)"/>
+      <ellipse cx="182" cy="96" rx="7.5" ry="3.5" transform="rotate(-8 182 96)"/>
+      <ellipse cx="224" cy="98" rx="7.5" ry="3.5" transform="rotate(14 224 98)"/>
+      <ellipse cx="262" cy="114" rx="7" ry="3.5" transform="rotate(25 262 114)"/>
+      <ellipse cx="164" cy="134" rx="7" ry="3.5" transform="rotate(-12 164 134)"/>
+      <ellipse cx="206" cy="126" rx="7.5" ry="3.5" transform="rotate(5 206 126)"/>
+      <ellipse cx="246" cy="136" rx="7" ry="3.5" transform="rotate(18 246 136)"/>
+      <ellipse cx="124" cy="138" rx="6.5" ry="3.2" transform="rotate(-28 124 138)"/>
+      <ellipse cx="282" cy="140" rx="6.5" ry="3.2" transform="rotate(28 282 140)"/>
+    </g>
+  </g>
+  <!-- Steam wisps -->
+  <path d="M150 58 Q142 42 154 28 M200 50 Q192 34 204 20 M250 58 Q242 42 254 28" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" fill="none" opacity="0.65"/>
+</svg>

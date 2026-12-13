@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg-chk" cx="50%" cy="45%" r="65%">
+      <stop offset="0%" stop-color="#FEF3C7"/>
+      <stop offset="55%" stop-color="#FDBA74"/>
+      <stop offset="100%" stop-color="#C2410C"/>
+    </radialGradient>
+    <linearGradient id="cbun" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FBBF24"/>
+      <stop offset="100%" stop-color="#B45309"/>
+    </linearGradient>
+    <linearGradient id="crispy" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#F59E0B"/>
+      <stop offset="50%" stop-color="#D97706"/>
+      <stop offset="100%" stop-color="#92400E"/>
+    </linearGradient>
+    <filter id="drop2" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="10" stdDeviation="8" flood-color="#431407" flood-opacity="0.32"/>
+    </filter>
+  </defs>
+  <rect width="400" height="400" rx="28" fill="url(#bg-chk)"/>
+  <circle cx="76" cy="84" r="32" fill="#FFFFFF" opacity="0.22"/>
+  <circle cx="332" cy="316" r="46" fill="#7C2D12" opacity="0.18"/>
+  <ellipse cx="200" cy="336" rx="145" ry="20" fill="#7C2D12" opacity="0.28"/>
+  <g filter="url(#drop2)">
+    <!-- Bottom Bun -->
+    <path d="M90 282 Q90 318 134 320 L266 320 Q310 318 310 282 Z" fill="url(#cbun)"/>
+    <!-- Purple & Cream Coleslaw -->
+    <path d="M92 278 Q128 264 166 276 Q204 262 242 276 Q278 264 308 278 L302 288 L98 288 Z" fill="#FDE68A"/>
+    <path d="M108 276 L138 282 M154 274 L190 282 M208 274 L248 280 M264 274 L294 282" stroke="#A855F7" stroke-width="5" stroke-linecap="round"/>
+    <!-- Extra Crispy Fried Chicken Fillet -->
+    <path d="M70 236 C68 206, 94 194, 128 198 C154 188, 184 190, 212 196 C246 186, 286 190, 314 206 C334 218, 336 246, 314 260 C286 276, 246 274, 212 270 C172 278, 122 274, 92 264 C74 256, 70 248, 70 236 Z" fill="url(#crispy)"/>
+    <!-- Crunchy Texture Flakes -->
+    <g fill="#FEF08A" opacity="0.65">
+      <circle cx="110" cy="222" r="5"/>
+      <circle cx="142" cy="238" r="6"/>
+      <circle cx="176" cy="218" r="5"/>
+      <circle cx="218" cy="242" r="6.5"/>
+      <circle cx="256" cy="222" r="5.5"/>
+      <circle cx="290" cy="238" r="5"/>
+      <circle cx="192" cy="252" r="4.5"/>
+      <circle cx="128" cy="250" r="4"/>
+    </g>
+    <!-- Smoky BBQ Glaze Drizzle -->
+    <path d="M94 212 Q126 238 158 216 Q190 242 224 216 Q258 242 296 218" stroke="#7F1D1D" stroke-width="10" stroke-linecap="round" fill="none" opacity="0.88"/>
+    <path d="M98 210 Q126 232 158 214 Q190 236 224 214 Q258 236 292 216" stroke="#DC2626" stroke-width="3.5" stroke-linecap="round" fill="none" opacity="0.7"/>
+    <!-- Pickles -->
+    <ellipse cx="132" cy="192" rx="34" ry="10" fill="#15803D"/>
+    <ellipse cx="132" cy="192" rx="26" ry="6" fill="#4ADE80"/>
+    <ellipse cx="264" cy="192" rx="34" ry="10" fill="#15803D"/>
+    <ellipse cx="264" cy="192" rx="26" ry="6" fill="#4ADE80"/>
+    <!-- Melted White/Cheddar Cheese -->
+    <path d="M88 186 L312 186 L296 206 L254 194 L204 214 L152 194 L106 206 Z" fill="#FDE047"/>
+    <!-- Top Brioche Bun -->
+    <path d="M88 180 C88 104, 134 86, 200 86 C266 86, 312 104, 312 180 Z" fill="url(#cbun)"/>
+    <path d="M128 112 C160 96, 214 96, 254 108" stroke="#FEF3C7" stroke-width="10" stroke-linecap="round" fill="none" opacity="0.45"/>
+    <!-- Sesame Seeds -->
+    <g fill="#FFFBEB">
+      <ellipse cx="152" cy="126" rx="7" ry="3.2" transform="rotate(-18 152 126)"/>
+      <ellipse cx="198" cy="112" rx="7.5" ry="3.5"/>
+      <ellipse cx="246" cy="126" rx="7" ry="3.2" transform="rotate(18 246 126)"/>
+      <ellipse cx="176" cy="148" rx="7" ry="3.2" transform="rotate(-8 176 148)"/>
+      <ellipse cx="226" cy="148" rx="7" ry="3.2" transform="rotate(8 226 148)"/>
+    </g>
+  </g>
+</svg>

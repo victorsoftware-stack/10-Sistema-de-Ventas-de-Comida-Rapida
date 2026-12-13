@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg-hd" cx="50%" cy="45%" r="65%">
+      <stop offset="0%" stop-color="#FFF7ED"/>
+      <stop offset="55%" stop-color="#FCA5A5"/>
+      <stop offset="100%" stop-color="#DC2626"/>
+    </radialGradient>
+    <linearGradient id="hdbun" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FCD34D"/>
+      <stop offset="100%" stop-color="#D97706"/>
+    </linearGradient>
+    <linearGradient id="sausage" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#DC2626"/>
+      <stop offset="50%" stop-color="#B91C1C"/>
+      <stop offset="100%" stop-color="#7F1D1D"/>
+    </linearGradient>
+    <filter id="drop3" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="10" stdDeviation="8" flood-color="#450A0A" flood-opacity="0.32"/>
+    </filter>
+  </defs>
+  <rect width="400" height="400" rx="28" fill="url(#bg-hd)"/>
+  <circle cx="82" cy="84" r="36" fill="#FFFFFF" opacity="0.24"/>
+  <circle cx="328" cy="316" r="42" fill="#FEF08A" opacity="0.22"/>
+  <ellipse cx="200" cy="322" rx="152" ry="22" fill="#7F1D1D" opacity="0.28"/>
+  <g filter="url(#drop3)" transform="rotate(-12 200 205)">
+    <!-- Back Bun -->
+    <rect x="44" y="158" width="312" height="96" rx="48" fill="#B45309"/>
+    <!-- Plump Grilled Sausage -->
+    <rect x="26" y="166" width="348" height="62" rx="31" fill="url(#sausage)"/>
+    <path d="M58 182 L340 182" stroke="#FCA5A5" stroke-width="5" stroke-linecap="round" opacity="0.45"/>
+    <!-- Grill Marks on Sausage -->
+    <path d="M90 170 L78 220 M142 170 L130 220 M194 170 L182 220 M246 170 L234 220 M298 170 L286 220" stroke="#450A0A" stroke-width="4" opacity="0.42"/>
+    <!-- Colombian Papitas Ripio (Crispy Crushed Potato Sticks) -->
+    <g stroke-linecap="round">
+      <path d="M74 174 L104 148 M94 176 L132 142 M122 174 L164 138 M152 174 L194 136 M186 174 L228 136 M218 174 L260 140 M250 174 L290 144 M282 174 L318 152" stroke="#F59E0B" stroke-width="8"/>
+      <path d="M84 166 L124 154 M120 164 L168 148 M160 162 L212 146 M204 162 L254 148 M246 164 L296 154 M104 154 L144 168 M156 146 L202 164 M210 146 L256 164 M258 150 L302 168" stroke="#FDE047" stroke-width="5.5"/>
+    </g>
+    <!-- Melted Cheese Layer -->
+    <path d="M68 178 Q106 196 146 178 Q186 200 228 178 Q268 198 312 178 L328 196 Q286 218 242 200 Q196 220 150 200 Q106 218 68 198 Z" fill="#FACC15" opacity="0.92"/>
+    <!-- Trio of Colombian Sauces (Pineapple, Pink, Garlic) -->
+    <path d="M64 174 Q82 152 100 174 T136 174 T172 174 T208 174 T244 174 T280 174 T316 174 T336 174" stroke="#FB7185" stroke-width="7.5" fill="none" stroke-linecap="round"/>
+    <path d="M72 166 Q92 146 112 166 T152 166 T192 166 T232 166 T272 166 T312 166" stroke="#FFFBEB" stroke-width="5.5" fill="none" stroke-linecap="round"/>
+    <path d="M80 184 Q102 166 124 184 T168 184 T212 184 T256 184 T300 184" stroke="#FDE047" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <!-- Front Soft Toasted Bun -->
+    <path d="M44 202 Q44 274 108 274 L292 274 Q356 274 356 202 Z" fill="url(#hdbun)"/>
+    <path d="M78 244 L322 244" stroke="#FEF3C7" stroke-width="6" stroke-linecap="round" opacity="0.4"/>
+  </g>
+</svg>

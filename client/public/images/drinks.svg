@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg-drk" cx="50%" cy="45%" r="65%">
+      <stop offset="0%" stop-color="#ECFDF5"/>
+      <stop offset="55%" stop-color="#5EEAD4"/>
+      <stop offset="100%" stop-color="#0F766E"/>
+    </radialGradient>
+    <linearGradient id="coco" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#CCFBF1"/>
+    </linearGradient>
+    <linearGradient id="shake" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#E7E5E4"/>
+      <stop offset="100%" stop-color="#A8A29E"/>
+    </linearGradient>
+    <filter id="drop7" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="10" stdDeviation="8" flood-color="#134E4A" flood-opacity="0.32"/>
+    </filter>
+  </defs>
+  <rect width="400" height="400" rx="28" fill="url(#bg-drk)"/>
+  <circle cx="80" cy="76" r="34" fill="#FFFFFF" opacity="0.28"/>
+  <ellipse cx="200" cy="340" rx="146" ry="20" fill="#134E4A" opacity="0.28"/>
+  <g filter="url(#drop7)">
+    <!-- Left Glass: Limonada de Coco -->
+    <path d="M126 68 L142 68 L156 156 L140 156 Z" fill="#10B981"/>
+    <circle cx="96" cy="148" r="28" fill="#16A34A"/>
+    <circle cx="96" cy="148" r="22" fill="#BBF7D0"/>
+    <path d="M96 128 L96 168 M76 148 L116 148" stroke="#16A34A" stroke-width="3"/>
+    <path d="M88 148 L188 148 L174 316 Q172 328 158 328 L118 328 Q104 328 102 316 Z" fill="url(#coco)" stroke="#FFFFFF" stroke-width="4"/>
+    <!-- Frothy Top & Ice Cubes -->
+    <ellipse cx="138" cy="154" rx="46" ry="12" fill="#FFFFFF"/>
+    <rect x="114" y="182" width="24" height="24" rx="5" fill="#99F6E4" opacity="0.6" transform="rotate(14 126 194)"/>
+    <rect x="142" y="210" width="22" height="22" rx="5" fill="#99F6E4" opacity="0.6" transform="rotate(-12 153 221)"/>
+    <!-- Water Drops -->
+    <circle cx="114" cy="254" r="4" fill="#FFFFFF" opacity="0.9"/>
+    <circle cx="158" cy="272" r="5" fill="#FFFFFF" opacity="0.85"/>
+    <circle cx="128" cy="288" r="3.5" fill="#FFFFFF" opacity="0.9"/>
+    <!-- Right Glass: Malteada de Oreo -->
+    <path d="M274 72 L290 72 L276 156 L260 156 Z" fill="#F43F5E"/>
+    <path d="M214 164 L318 164 L302 316 Q300 328 286 328 L246 328 Q232 328 230 316 Z" fill="url(#shake)" stroke="#FFFFFF" stroke-width="4"/>
+    <!-- Chocolate Drizzle Inside Glass -->
+    <path d="M220 170 Q232 214 244 180 Q258 230 272 184 Q288 224 308 176" stroke="#451A03" stroke-width="8" fill="none" stroke-linecap="round"/>
+    <!-- Cookie Crumbs -->
+    <g fill="#292524">
+      <circle cx="248" cy="242" r="4"/>
+      <circle cx="272" cy="264" r="5"/>
+      <circle cx="256" cy="286" r="4"/>
+      <circle cx="286" cy="240" r="3.5"/>
+      <circle cx="266" cy="222" r="4"/>
+    </g>
+    <!-- Fluffy Whipped Cream Dome -->
+    <path d="M210 166 C210 128, 240 112, 266 112 C292 112, 322 128, 322 166 Z" fill="#FFFBEB"/>
+    <path d="M236 118 C242 96, 286 96, 294 118 Z" fill="#FFFFFF"/>
+    <!-- Chocolate Cookie Garnish -->
+    <circle cx="292" cy="128" r="22" fill="#1C1917" stroke="#44403C" stroke-width="3"/>
+    <circle cx="292" cy="128" r="12" fill="none" stroke="#FFFBEB" stroke-width="3" stroke-dasharray="6 4"/>
+  </g>
+</svg>

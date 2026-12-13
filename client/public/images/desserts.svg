@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg-des" cx="50%" cy="45%" r="65%">
+      <stop offset="0%" stop-color="#FDF2F8"/>
+      <stop offset="55%" stop-color="#F9A8D4"/>
+      <stop offset="100%" stop-color="#BE185D"/>
+    </radialGradient>
+    <linearGradient id="churro" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#F59E0B"/>
+      <stop offset="50%" stop-color="#D97706"/>
+      <stop offset="100%" stop-color="#B45309"/>
+    </linearGradient>
+    <filter id="drop8" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="10" stdDeviation="8" flood-color="#500724" flood-opacity="0.32"/>
+    </filter>
+  </defs>
+  <rect width="400" height="400" rx="28" fill="url(#bg-des)"/>
+  <circle cx="82" cy="76" r="32" fill="#FFFFFF" opacity="0.28"/>
+  <ellipse cx="200" cy="338" rx="150" ry="22" fill="#500724" opacity="0.28"/>
+  <g filter="url(#drop8)">
+    <!-- Plate -->
+    <ellipse cx="200" cy="276" rx="152" ry="54" fill="#FFFBEB"/>
+    <ellipse cx="200" cy="274" rx="128" ry="42" fill="#FEF3C7"/>
+    <!-- Crispy Cinnamon Churros (Left) -->
+    <g transform="rotate(-18 136 196)">
+      <rect x="86" y="102" width="28" height="174" rx="14" fill="url(#churro)"/>
+      <line x1="95" y1="112" x2="95" y2="266" stroke="#FEF08A" stroke-width="3" opacity="0.6"/>
+      <line x1="105" y1="112" x2="105" y2="266" stroke="#92400E" stroke-width="3" opacity="0.5"/>
+    </g>
+    <g transform="rotate(-6 160 198)">
+      <rect x="122" y="96" width="28" height="178" rx="14" fill="url(#churro)"/>
+      <line x1="131" y1="106" x2="131" y2="264" stroke="#FEF08A" stroke-width="3" opacity="0.6"/>
+      <line x1="141" y1="106" x2="141" y2="264" stroke="#92400E" stroke-width="3" opacity="0.5"/>
+    </g>
+    <!-- Arequipe / Caramel Dipping Cup -->
+    <path d="M74 248 L170 248 L158 298 Q154 308 142 308 L102 308 Q90 308 86 298 Z" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="3"/>
+    <ellipse cx="122" cy="250" rx="46" ry="14" fill="#B45309"/>
+    <ellipse cx="122" cy="248" rx="34" ry="8" fill="#D97706"/>
+    <!-- Warm Chocolate Brownie (Right) -->
+    <path d="M188 228 L314 228 L328 294 L178 294 Z" fill="#451A03"/>
+    <path d="M188 228 L314 228 L302 204 L200 204 Z" fill="#78350F"/>
+    <!-- Melting Vanilla Ice Cream Scoop -->
+    <circle cx="252" cy="186" r="44" fill="#FFFBEB"/>
+    <path d="M210 196 Q226 226 244 206 Q262 232 280 204 Q296 222 300 194" fill="#FFFBEB"/>
+    <!-- Caramel Drizzle on Ice Cream -->
+    <path d="M222 164 Q242 194 256 164 Q272 196 284 170" stroke="#B45309" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <!-- Bright Red Cherry on Top -->
+    <circle cx="252" cy="138" r="14" fill="#DC2626"/>
+    <circle cx="247" cy="134" r="4" fill="#FCA5A5"/>
+    <path d="M254 126 Q266 106 278 104" stroke="#15803D" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  </g>
+</svg>

@@ -1,0 +1,17 @@
+{
+  "name": "Sabor de Barrio POS",
+  "short_name": "Sabor POS",
+  "description": "Punto de venta Offline-First para comidas rápidas de barrio con generador de flyers promocionales",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFFBF2",
+  "theme_color": "#E63946",
+  "icons": [
+    {
+      "src": "/icons/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "name": "sabor-de-barrio-pos",
+  "version": "1.0.0",
+  "private": true,
+  "description": "POS Offline-First -> Online para comidas rapidas de barrio con generador de flyers, bilingue ES/EN, tema Dia/Noche y seguridad OWASP Top 10",
+  "workspaces": [
+    "shared",
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n API,WEB -c yellow,cyan \"npm run dev -w server\" \"npm run dev -w client\"",
+    "dev:server": "npm run dev -w server",
+    "dev:client": "npm run dev -w client",
+    "build": "npm run build -w shared && npm run build -w server && npm run build -w client",
+    "start": "npm run start -w server",
+    "seed": "npm run seed -w server",
+    "test": "vitest run",
+    "test:functional": "vitest run tests/functional",
+    "test:security": "vitest run tests/security",
+    "typecheck": "npm run typecheck -w shared && npm run typecheck -w server && npm run typecheck -w client"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^6.6.3",
+    "@testing-library/react": "^16.3.0",
+    "@types/node": "^22.13.10",
+    "@types/supertest": "^6.0.3",
+    "concurrently": "^9.1.2",
+    "fake-indexeddb": "^6.0.0",
+    "jsdom": "^26.0.0",
+    "supertest": "^7.0.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2",
+    "vitest": "^5.1.2"
+  }
+}

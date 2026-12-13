@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="bg-combo" cx="50%" cy="45%" r="65%">
+      <stop offset="0%" stop-color="#FEF3C7"/>
+      <stop offset="55%" stop-color="#F87171"/>
+      <stop offset="100%" stop-color="#B91C1C"/>
+    </radialGradient>
+    <filter id="drop6" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="10" stdDeviation="8" flood-color="#450A0A" flood-opacity="0.32"/>
+    </filter>
+  </defs>
+  <rect width="400" height="400" rx="28" fill="url(#bg-combo)"/>
+  <circle cx="80" cy="78" r="34" fill="#FFFFFF" opacity="0.22"/>
+  <ellipse cx="200" cy="342" rx="164" ry="22" fill="#450A0A" opacity="0.3"/>
+  <g filter="url(#drop6)">
+    <!-- Soda Cup (Right Back) -->
+    <path d="M274 72 L292 72 L274 134 L258 134 Z" fill="#FACC15"/>
+    <path d="M236 132 L328 132 L312 292 Q310 302 298 302 L264 302 Q252 302 250 292 Z" fill="#E11D48"/>
+    <path d="M242 184 L322 184 L318 228 L246 228 Z" fill="#FFFBEB"/>
+    <circle cx="282" cy="206" r="14" fill="#E11D48"/>
+    <rect x="228" y="120" width="108" height="16" rx="8" fill="#FFFFFF"/>
+    <!-- Fries Carton (Left Back) -->
+    <g>
+      <rect x="80" y="112" width="16" height="90" rx="5" fill="#FDE047" stroke="#B45309" stroke-width="1.5" transform="rotate(-12 88 157)"/>
+      <rect x="98" y="102" width="16" height="98" rx="5" fill="#FACC15" stroke="#B45309" stroke-width="1.5" transform="rotate(-5 106 151)"/>
+      <rect x="118" y="98" width="16" height="102" rx="5" fill="#FDE047" stroke="#B45309" stroke-width="1.5"/>
+      <rect x="138" y="104" width="16" height="96" rx="5" fill="#FBBF24" stroke="#B45309" stroke-width="1.5" transform="rotate(6 146 152)"/>
+      <rect x="156" y="114" width="16" height="88" rx="5" fill="#FDE047" stroke="#B45309" stroke-width="1.5" transform="rotate(14 164 158)"/>
+      <path d="M72 174 Q126 196 180 174 L168 296 Q166 304 156 304 L96 304 Q86 304 84 296 Z" fill="#DC2626"/>
+      <circle cx="126" cy="242" r="22" fill="#FACC15"/>
+    </g>
+    <!-- Hero Cheeseburger (Front Center) -->
+    <g transform="translate(10, 42)">
+      <path d="M108 256 Q108 282 142 284 L238 284 Q272 282 272 256 Z" fill="#D97706"/>
+      <rect x="102" y="232" width="176" height="26" rx="12" fill="#4A1D10"/>
+      <path d="M104 232 L276 232 L266 248 L228 236 L190 256 L152 236 L114 248 Z" fill="#FACC15"/>
+      <path d="M98 228 Q122 212 148 224 Q174 210 200 224 Q226 210 252 224 Q274 214 282 228 Z" fill="#22C55E"/>
+      <rect x="112" y="210" width="156" height="12" rx="6" fill="#EF4444"/>
+      <path d="M106 212 C106 162, 142 148, 190 148 C238 148, 274 162, 274 212 Z" fill="#F59E0B"/>
+      <path d="M138 168 C164 158, 206 158, 234 166" stroke="#FEF3C7" stroke-width="7" stroke-linecap="round" fill="none" opacity="0.5"/>
+      <g fill="#FFFBEB">
+        <ellipse cx="158" cy="180" rx="5" ry="2.5" transform="rotate(-18 158 180)"/>
+        <ellipse cx="190" cy="172" rx="5.5" ry="2.5"/>
+        <ellipse cx="222" cy="180" rx="5" ry="2.5" transform="rotate(18 222 180)"/>
+      </g>
+    </g>
+  </g>
+</svg>
