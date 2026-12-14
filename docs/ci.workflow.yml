@@ -1,0 +1,35 @@
+name: CI · Build, Functional Tests & OWASP Top 10 Security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck & Production Build (shared, server, client)
+        run: npm run build
+
+      - name: Run Functional & Offline Sync Tests
+        run: npm run test:functional
+
+      - name: Run OWASP Top 10 Security Test Suite (A01-A10)
+        run: npm run test:security
+
+      - name: Dependency Vulnerability Audit (OWASP A06)
+        run: npm audit --audit-level=moderate

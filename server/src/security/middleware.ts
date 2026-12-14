@@ -6,13 +6,15 @@ import { ZodError } from 'zod';
 import type { AuthUser, UserRole } from '@sabor/shared';
 import type { ServerConfig } from '../config.js';
 import type { Db } from '../db/connection.js';
-import { verifyAccessToken } from './crypto.js';
+import { verifyAccessTokenDetailed } from './crypto.js';
 import { logAuditEvent } from './audit.js';
 
 declare global {
   namespace Express {
     interface Request {
       user?: AuthUser;
+      tokenJti?: string;
+      tokenExpiresAt?: string;
     }
   }
 }
@@ -61,7 +63,7 @@ export function createCorsMiddleware(config: ServerConfig): RequestHandler {
       }
     },
     credentials: true,
-    methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+    methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Idempotency-Key'],
   });
 }
@@ -82,6 +84,19 @@ export function createLoginRateLimiter(config: ServerConfig): RequestHandler {
   });
 }
 
+export function createPublicOrderRateLimiter(config: ServerConfig): RequestHandler {
+  return rateLimit({
+    windowMs: 10 * 60 * 1000,
+    max: config.nodeEnv === 'test' ? 100 : 20,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: {
+      error: 'Too many public orders from this device. Please wait a few minutes.',
+      code: 'RATE_LIMITED',
+    },
+  });
+}
+
 export function createApiRateLimiter(): RequestHandler {
   return rateLimit({
     windowMs: 60 * 1000,
@@ -96,9 +111,10 @@ export function createApiRateLimiter(): RequestHandler {
 }
 
 /**
- * OWASP A01 / A07: Authenticates session cookie (HttpOnly) or Bearer token with strict HS256 verification.
+ * OWASP A01 / A07: Authenticates session cookie (HttpOnly) or Bearer token,
+ * verifies HS256 signature, checks server-side revocation table, and verifies active user status.
  */
-export function createAuthMiddleware(config: ServerConfig): RequestHandler {
+export function createAuthMiddleware(config: ServerConfig, db?: Db): RequestHandler {
   return (req: Request, res: Response, next: NextFunction) => {
     const cookieToken = req.cookies?.[config.cookieName] as string | undefined;
     const authHeader = req.headers.authorization;
@@ -113,13 +129,38 @@ export function createAuthMiddleware(config: ServerConfig): RequestHandler {
       return;
     }
 
-    const user = verifyAccessToken(token, config.jwtSecret);
-    if (!user) {
+    const session = verifyAccessTokenDetailed(token, config.jwtSecret);
+    if (!session) {
       res.status(401).json({ error: 'Invalid or expired session', code: 'INVALID_TOKEN' });
       return;
     }
 
-    req.user = user;
+    if (db) {
+      const revoked = db.prepare(`SELECT jti FROM revoked_tokens WHERE jti = ?`).get(session.jti);
+      if (revoked) {
+        res.status(401).json({ error: 'Session has been revoked', code: 'TOKEN_REVOKED' });
+        return;
+      }
+
+      const activeRow = db
+        .prepare(`SELECT active, role, name, must_change_password FROM users WHERE id = ?`)
+        .get(session.user.id) as
+        | { active: number; role: UserRole; name: string; must_change_password: number }
+        | undefined;
+
+      if (!activeRow || !activeRow.active) {
+        res.status(401).json({ error: 'Account is disabled', code: 'ACCOUNT_DISABLED' });
+        return;
+      }
+
+      session.user.role = activeRow.role;
+      session.user.name = activeRow.name;
+      session.user.must_change_password = Boolean(activeRow.must_change_password);
+    }
+
+    req.user = session.user;
+    req.tokenJti = session.jti;
+    req.tokenExpiresAt = session.expiresAt;
     next();
   };
 }

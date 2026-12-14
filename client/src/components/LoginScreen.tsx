@@ -84,9 +84,9 @@ export function LoginScreen({ cachedUser, onLoggedIn }: LoginScreenProps) {
           </div>
 
           <div className="my-6 grid grid-cols-3 gap-3">
-            <img src="/images/burger.svg" alt="Burger" className="rounded-2xl shadow-lg rotate-[-3deg] hover:rotate-0 transition" />
-            <img src="/images/hotdog.svg" alt="Hot Dog" className="rounded-2xl shadow-lg translate-y-2 hover:translate-y-0 transition" />
-            <img src="/images/salchipapa.svg" alt="Salchipapa" className="rounded-2xl shadow-lg rotate-[3deg] hover:rotate-0 transition" />
+            <img src="/images/burger.jpg" alt="Burger" className="aspect-square object-cover rounded-2xl shadow-lg rotate-[-3deg] hover:rotate-0 transition" />
+            <img src="/images/hotdog.jpg" alt="Hot Dog" className="aspect-square object-cover rounded-2xl shadow-lg translate-y-2 hover:translate-y-0 transition" />
+            <img src="/images/salchipapa.jpg" alt="Salchipapa" className="aspect-square object-cover rounded-2xl shadow-lg rotate-[3deg] hover:rotate-0 transition" />
           </div>
 
           <div className="flex items-center gap-2 rounded-2xl bg-black/20 px-3.5 py-2.5 text-xs font-bold text-amber-100">

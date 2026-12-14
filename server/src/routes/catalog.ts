@@ -10,6 +10,7 @@ import type { Db } from '../db/connection.js';
 import type { ServerConfig } from '../config.js';
 import { createAuthMiddleware, getClientIp, requireRole } from '../security/middleware.js';
 import { logAuditEvent } from '../security/audit.js';
+import { computeStockStatusByProduct } from './inventory.js';
 
 interface ProductRow {
   id: string;
@@ -26,7 +27,7 @@ interface ProductRow {
   updated_at: string;
 }
 
-export function mapProductRow(row: ProductRow): Product {
+export function mapProductRow(row: ProductRow, stockStatus?: 'OK' | 'LOW' | 'OUT'): Product {
   return {
     id: row.id,
     category_id: row.category_id,
@@ -37,7 +38,8 @@ export function mapProductRow(row: ProductRow): Product {
     price_cop: row.price_cop,
     image_path: row.image_path,
     badge: row.badge,
-    available: Boolean(row.available),
+    available: Boolean(row.available) && stockStatus !== 'OUT',
+    stock_status: stockStatus ?? 'OK',
     version: row.version,
     updated_at: row.updated_at,
   };
@@ -45,7 +47,7 @@ export function mapProductRow(row: ProductRow): Product {
 
 export function createCatalogRouter(db: Db, config: ServerConfig): Router {
   const router = Router();
-  const authenticate = createAuthMiddleware(config);
+  const authenticate = createAuthMiddleware(config, db);
 
   router.get('/catalog', (req, res, next) => {
     try {
@@ -56,7 +58,6 @@ export function createCatalogRouter(db: Db, config: ServerConfig): Router {
         .prepare(`SELECT * FROM categories ORDER BY sort_order ASC`)
         .all() as unknown as Category[];
 
-      // OWASP A03: Strictly parameterized filtering
       let productRows: ProductRow[];
       if (search && categoryId) {
         const pattern = `%${search}%`;
@@ -86,9 +87,10 @@ export function createCatalogRouter(db: Db, config: ServerConfig): Router {
           .all() as unknown as ProductRow[];
       }
 
+      const stockMap = computeStockStatusByProduct(db);
       res.json({
         categories,
-        products: productRows.map(mapProductRow),
+        products: productRows.map((row) => mapProductRow(row, stockMap.get(row.id) ?? 'OK')),
         server_time: new Date().toISOString(),
       });
     } catch (err) {
@@ -96,7 +98,6 @@ export function createCatalogRouter(db: Db, config: ServerConfig): Router {
     }
   });
 
-  // OWASP A01: Only ADMIN can create products
   router.post('/products', authenticate, requireRole(db, 'ADMIN'), (req, res, next) => {
     try {
       const data = productCreateSchema.parse(req.body);
@@ -144,7 +145,6 @@ export function createCatalogRouter(db: Db, config: ServerConfig): Router {
     }
   });
 
-  // OWASP A01: Only ADMIN can edit products/prices
   router.patch('/products/:id', authenticate, requireRole(db, 'ADMIN'), (req, res, next) => {
     try {
       const productId = String(req.params.id);
@@ -209,7 +209,6 @@ export function createCatalogRouter(db: Db, config: ServerConfig): Router {
     }
   });
 
-  // OWASP A01: Only ADMIN can delete products (or toggle availability if referenced by historical orders)
   router.delete('/products/:id', authenticate, requireRole(db, 'ADMIN'), (req, res, next) => {
     try {
       const productId = String(req.params.id);
@@ -227,7 +226,6 @@ export function createCatalogRouter(db: Db, config: ServerConfig): Router {
         .get(productId) as { cnt: number };
 
       if (Number(used.cnt) > 0) {
-        // Soft-disable to preserve historical financial integrity
         db.prepare(`UPDATE products SET available = 0, version = version + 1, updated_at = ? WHERE id = ?`).run(
           new Date().toISOString(),
           productId

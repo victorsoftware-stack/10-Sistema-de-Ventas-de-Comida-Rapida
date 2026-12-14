@@ -17,9 +17,8 @@ interface AuditRow {
 
 export function createAuditRouter(db: Db, config: ServerConfig): Router {
   const router = Router();
-  const authenticate = createAuthMiddleware(config);
+  const authenticate = createAuthMiddleware(config, db);
 
-  // OWASP A01 + A09: Strictly ADMIN-only security audit trail
   router.get('/', authenticate, requireRole(db, 'ADMIN'), (req, res) => {
     const limitRaw = Number(req.query.limit ?? 100);
     const limit = Number.isFinite(limitRaw) ? Math.min(Math.max(1, Math.floor(limitRaw)), 250) : 100;

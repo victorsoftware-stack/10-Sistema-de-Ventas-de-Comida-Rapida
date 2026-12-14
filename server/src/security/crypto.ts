@@ -33,20 +33,32 @@ export function verifyPassword(password: string, storedHash: string): boolean {
 
 interface JwtPayloadShape {
   sub: string;
+  jti: string;
+  exp?: number;
   username: string;
   name: string;
   role: UserRole;
+  must_change_password?: boolean;
+}
+
+export interface VerifiedSession {
+  user: AuthUser;
+  jti: string;
+  expiresAt: string;
 }
 
 /**
- * OWASP A07: Strictly pins HS256 to prevent 'alg: none' and key confusion attacks.
+ * OWASP A07: Strictly pins HS256 with unique jti for server-side logout revocation.
  */
 export function signAccessToken(user: AuthUser, secret: string): string {
+  const jti = crypto.randomUUID();
   const payload: JwtPayloadShape = {
     sub: user.id,
+    jti,
     username: user.username,
     name: user.name,
     role: user.role,
+    must_change_password: Boolean(user.must_change_password),
   };
   return jwt.sign(payload, secret, {
     algorithm: 'HS256',
@@ -55,24 +67,37 @@ export function signAccessToken(user: AuthUser, secret: string): string {
   });
 }
 
-export function verifyAccessToken(token: string, secret: string): AuthUser | null {
+export function verifyAccessTokenDetailed(token: string, secret: string): VerifiedSession | null {
   try {
     const decoded = jwt.verify(token, secret, {
       algorithms: ['HS256'],
       issuer: 'sabor-de-barrio-pos',
     }) as JwtPayloadShape;
 
-    if (!decoded.sub || !decoded.username || (decoded.role !== 'ADMIN' && decoded.role !== 'CASHIER')) {
+    if (!decoded.sub || !decoded.jti || !decoded.username || (decoded.role !== 'ADMIN' && decoded.role !== 'CASHIER')) {
       return null;
     }
 
+    const expiresAt = decoded.exp
+      ? new Date(decoded.exp * 1000).toISOString()
+      : new Date(Date.now() + 12 * 3600 * 1000).toISOString();
+
     return {
-      id: decoded.sub,
-      username: decoded.username,
-      name: decoded.name,
-      role: decoded.role,
+      jti: decoded.jti,
+      expiresAt,
+      user: {
+        id: decoded.sub,
+        username: decoded.username,
+        name: decoded.name,
+        role: decoded.role,
+        must_change_password: Boolean(decoded.must_change_password),
+      },
     };
   } catch {
     return null;
   }
+}
+
+export function verifyAccessToken(token: string, secret: string): AuthUser | null {
+  return verifyAccessTokenDetailed(token, secret)?.user ?? null;
 }

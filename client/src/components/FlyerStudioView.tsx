@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Copy, Download, Megaphone, Send } from 'lucide-react';
+import { Check, Copy, Download, ExternalLink, Megaphone, QrCode, Send } from 'lucide-react';
 import { formatCOP, type Product } from '@sabor/shared';
 import { offlineDb } from '../db/offlineDb';
 import { t } from '../i18n/translations';
@@ -11,6 +11,7 @@ import {
   type FlyerFormat,
   type FlyerPalette,
 } from '../utils/flyerCanvas';
+import { generateQrDataUrl } from '../utils/qrHelper';
 
 export function FlyerStudioView() {
   const { lang, theme, dataRevision, showToast } = usePosStore();
@@ -37,6 +38,13 @@ export function FlyerStudioView() {
   const [whatsapp, setWhatsapp] = useState('+57 310 555 0199');
   const [address, setAddress] = useState('Calle 45 #12-30 · Todos los días 4:00 PM – 11:30 PM');
   const [copied, setCopied] = useState(false);
+  const [menuQrDataUrl, setMenuQrDataUrl] = useState('');
+
+  const publicMenuUrl = typeof window !== 'undefined' ? `${window.location.origin}/menu` : 'http://localhost:4000/menu';
+
+  useEffect(() => {
+    generateQrDataUrl(publicMenuUrl, 240).then(setMenuQrDataUrl).catch(() => {});
+  }, [publicMenuUrl]);
 
   useEffect(() => {
     let active = true;
@@ -86,7 +94,7 @@ export function FlyerStudioView() {
   function toggleProduct(id: string) {
     setSelectedIds((prev) => {
       if (prev.includes(id)) {
-        if (prev.length === 1) return prev; // Keep at least 1 featured dish
+        if (prev.length === 1) return prev;
         return prev.filter((x) => x !== id);
       }
       if (prev.length >= 4) {
@@ -103,6 +111,15 @@ export function FlyerStudioView() {
     link.href = canvasRef.current.toDataURL('image/png');
     link.click();
     showToast('success', t(lang, 'flyerDownloaded'));
+  }
+
+  function handleDownloadMenuQr() {
+    if (!menuQrDataUrl) return;
+    const link = document.createElement('a');
+    link.download = 'sabor-de-barrio-menu-qr.png';
+    link.href = menuQrDataUrl;
+    link.click();
+    showToast('success', lang === 'en' ? 'Table QR code downloaded!' : '¡Código QR del menú descargado!');
   }
 
   async function handleCopyCaption() {
@@ -131,10 +148,9 @@ export function FlyerStudioView() {
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* LEFT: Studio Controls */}
+        {/* LEFT: Studio Controls + Public Menu QR Card */}
         <div className="lg:col-span-5 space-y-4">
           <div className="rounded-3xl border-2 border-amber-200/80 bg-white p-5 space-y-4 shadow-sm dark:border-stone-800 dark:bg-[#221C18]">
-            {/* Format */}
             <div>
               <label className="block text-xs font-extrabold uppercase tracking-wide text-stone-500 mb-2">
                 {t(lang, 'flyerFormat')}
@@ -164,7 +180,6 @@ export function FlyerStudioView() {
               </div>
             </div>
 
-            {/* Palette */}
             <div>
               <label className="block text-xs font-extrabold uppercase tracking-wide text-stone-500 mb-2">
                 {t(lang, 'flyerPalette')}
@@ -196,82 +211,52 @@ export function FlyerStudioView() {
               </div>
             </div>
 
-            {/* Editable Copy */}
             <div className="space-y-2.5">
-              <div>
-                <label className="block text-xs font-extrabold text-stone-500 mb-1">
-                  {t(lang, 'flyerHeadline')}
-                </label>
-                <input
-                  type="text"
-                  maxLength={60}
-                  value={headline}
-                  onChange={(e) => setHeadline(e.target.value)}
-                  data-testid="flyer-headline-input"
-                  className="w-full rounded-xl border border-amber-200 bg-[#FFFBF2] px-3 py-2 text-sm font-bold dark:border-stone-700 dark:bg-[#14110F]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-extrabold text-stone-500 mb-1">
-                  {t(lang, 'flyerSubheadline')}
-                </label>
-                <input
-                  type="text"
-                  maxLength={100}
-                  value={subheadline}
-                  onChange={(e) => setSubheadline(e.target.value)}
-                  className="w-full rounded-xl border border-amber-200 bg-[#FFFBF2] px-3 py-2 text-xs font-bold dark:border-stone-700 dark:bg-[#14110F]"
-                />
-              </div>
-
+              <input
+                type="text"
+                maxLength={60}
+                value={headline}
+                onChange={(e) => setHeadline(e.target.value)}
+                data-testid="flyer-headline-input"
+                className="w-full rounded-xl border border-amber-200 bg-[#FFFBF2] px-3 py-2 text-sm font-bold dark:border-stone-700 dark:bg-[#14110F]"
+              />
+              <input
+                type="text"
+                maxLength={100}
+                value={subheadline}
+                onChange={(e) => setSubheadline(e.target.value)}
+                className="w-full rounded-xl border border-amber-200 bg-[#FFFBF2] px-3 py-2 text-xs font-bold dark:border-stone-700 dark:bg-[#14110F]"
+              />
               <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="block text-xs font-extrabold text-stone-500 mb-1">
-                    {t(lang, 'flyerBadge')}
-                  </label>
-                  <input
-                    type="text"
-                    maxLength={24}
-                    value={badgeText}
-                    onChange={(e) => setBadgeText(e.target.value)}
-                    className="w-full rounded-xl border border-amber-200 bg-[#FFFBF2] px-3 py-2 text-xs font-bold dark:border-stone-700 dark:bg-[#14110F]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-extrabold text-stone-500 mb-1">
-                    {t(lang, 'flyerWhatsapp')}
-                  </label>
-                  <input
-                    type="text"
-                    maxLength={28}
-                    value={whatsapp}
-                    onChange={(e) => setWhatsapp(e.target.value)}
-                    className="w-full rounded-xl border border-amber-200 bg-[#FFFBF2] px-3 py-2 text-xs font-bold dark:border-stone-700 dark:bg-[#14110F]"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-extrabold text-stone-500 mb-1">
-                  {t(lang, 'flyerAddress')}
-                </label>
                 <input
                   type="text"
-                  maxLength={90}
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
+                  maxLength={24}
+                  value={badgeText}
+                  onChange={(e) => setBadgeText(e.target.value)}
+                  className="w-full rounded-xl border border-amber-200 bg-[#FFFBF2] px-3 py-2 text-xs font-bold dark:border-stone-700 dark:bg-[#14110F]"
+                />
+                <input
+                  type="text"
+                  maxLength={28}
+                  value={whatsapp}
+                  onChange={(e) => setWhatsapp(e.target.value)}
                   className="w-full rounded-xl border border-amber-200 bg-[#FFFBF2] px-3 py-2 text-xs font-bold dark:border-stone-700 dark:bg-[#14110F]"
                 />
               </div>
+              <input
+                type="text"
+                maxLength={90}
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                className="w-full rounded-xl border border-amber-200 bg-[#FFFBF2] px-3 py-2 text-xs font-bold dark:border-stone-700 dark:bg-[#14110F]"
+              />
             </div>
 
-            {/* Product Picker */}
             <div>
               <p className="text-xs font-extrabold uppercase tracking-wide text-stone-500 mb-2">
                 {t(lang, 'flyerSelectProducts')} ({selectedProducts.length}/4)
               </p>
-              <div className="max-h-52 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-1.5 pr-1">
+              <div className="max-h-48 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-1.5 pr-1">
                 {products.map((prod) => {
                   const chosen = selectedIds.includes(prod.id);
                   return (
@@ -293,6 +278,50 @@ export function FlyerStudioView() {
                     </button>
                   );
                 })}
+              </div>
+            </div>
+          </div>
+
+          {/* Table Public QR Code Generator */}
+          <div className="rounded-3xl border-2 border-purple-300/80 bg-white p-4 dark:border-purple-900/50 dark:bg-[#221C18]">
+            <div className="flex items-center gap-4">
+              {menuQrDataUrl && (
+                <img
+                  src={menuQrDataUrl}
+                  alt="Menú QR Público"
+                  data-testid="public-menu-qr-img"
+                  className="h-28 w-28 rounded-2xl border-2 border-purple-200 bg-white p-1 shrink-0"
+                />
+              )}
+              <div className="space-y-2 min-w-0 flex-1">
+                <p className="flex items-center gap-1.5 font-display text-lg font-bold text-purple-900 dark:text-purple-200">
+                  <QrCode className="h-5 w-5" />
+                  <span>{lang === 'en' ? 'Public Digital QR Menu' : 'QR de Menú Digital para Mesas'}</span>
+                </p>
+                <p className="text-xs font-semibold text-stone-500 dark:text-stone-400">
+                  {lang === 'en'
+                    ? 'Customers scan to browse real photos and send orders straight to your kitchen!'
+                    : 'Tus clientes escanean el QR, ven las fotos reales y envían el pedido directo a cocina.'}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={handleDownloadMenuQr}
+                    className="flex items-center gap-1 rounded-xl bg-purple-600 px-3 py-1.5 text-xs font-extrabold text-white hover:bg-purple-700 cursor-pointer"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    <span>{lang === 'en' ? 'Download QR PNG' : 'Descargar QR'}</span>
+                  </button>
+                  <a
+                    href="/menu"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-1 rounded-xl border border-purple-300 px-3 py-1.5 text-xs font-extrabold text-purple-800 hover:bg-purple-50 dark:border-purple-700 dark:text-purple-200"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                    <span>/menu</span>
+                  </a>
+                </div>
               </div>
             </div>
           </div>
@@ -328,12 +357,12 @@ export function FlyerStudioView() {
           </div>
         </div>
 
-        {/* RIGHT: Live High-Res Canvas Preview + PNG Download */}
+        {/* RIGHT: Live High-Res Canvas Preview */}
         <div className="lg:col-span-7">
           <div className="sticky top-20 rounded-3xl border-2 border-amber-300/80 bg-white p-5 shadow-xl dark:border-stone-700 dark:bg-[#221C18]">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
               <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-extrabold text-amber-900 dark:bg-stone-800 dark:text-amber-300">
-                Canvas HD · 100% Offline Export
+                Canvas HD · Fotos Reales · 100% Offline Export
               </span>
               <button
                 type="button"

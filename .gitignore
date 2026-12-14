@@ -3,6 +3,7 @@ dist/
 server/data/*.sqlite
 server/data/*.sqlite-wal
 server/data/*.sqlite-shm
+server/data/uploads/
 .env
 .env.local
 coverage/

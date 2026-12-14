@@ -1,8 +1,8 @@
 import { Router } from 'express';
-import { loginSchema, type AuthUser, type UserRole } from '@sabor/shared';
+import { changePasswordSchema, loginSchema, type AuthUser, type UserRole } from '@sabor/shared';
 import type { Db } from '../db/connection.js';
 import type { ServerConfig } from '../config.js';
-import { hashPassword, signAccessToken, verifyPassword } from '../security/crypto.js';
+import { hashPassword, signAccessToken, verifyAccessTokenDetailed, verifyPassword } from '../security/crypto.js';
 import { createAuthMiddleware, createLoginRateLimiter, getClientIp } from '../security/middleware.js';
 import { logAuditEvent } from '../security/audit.js';
 
@@ -13,15 +13,15 @@ interface UserRow {
   role: UserRole;
   password_hash: string;
   active: number;
+  must_change_password: number;
 }
 
-// Pre-computed dummy hash for constant-time rejection of non-existent usernames (OWASP A07)
 const DUMMY_HASH = hashPassword('dummy-timing-shield-password-2026!');
 
 export function createAuthRouter(db: Db, config: ServerConfig): Router {
   const router = Router();
   const loginLimiter = createLoginRateLimiter(config);
-  const authenticate = createAuthMiddleware(config);
+  const authenticate = createAuthMiddleware(config, db);
 
   router.post('/login', loginLimiter, (req, res, next) => {
     try {
@@ -29,7 +29,10 @@ export function createAuthRouter(db: Db, config: ServerConfig): Router {
       const ip = getClientIp(req);
 
       const userRow = db
-        .prepare(`SELECT id, username, name, role, password_hash, active FROM users WHERE username = ?`)
+        .prepare(
+          `SELECT id, username, name, role, password_hash, active, must_change_password
+           FROM users WHERE username = ?`
+        )
         .get(username.toLowerCase()) as unknown as UserRow | undefined;
 
       const validPassword = userRow
@@ -57,6 +60,7 @@ export function createAuthRouter(db: Db, config: ServerConfig): Router {
         username: userRow.username,
         name: userRow.name,
         role: userRow.role,
+        must_change_password: Boolean(userRow.must_change_password),
       };
 
       const token = signAccessToken(authUser, config.jwtSecret);
@@ -84,7 +88,37 @@ export function createAuthRouter(db: Db, config: ServerConfig): Router {
     }
   });
 
+  /**
+   * OWASP A07: Server-side token revocation on logout so stolen/replayed JWTs are immediately invalid.
+   */
   router.post('/logout', (req, res) => {
+    const cookieToken = req.cookies?.[config.cookieName] as string | undefined;
+    const authHeader = req.headers.authorization;
+    const bearerToken =
+      typeof authHeader === 'string' && authHeader.startsWith('Bearer ')
+        ? authHeader.slice(7).trim()
+        : undefined;
+    const token = cookieToken || bearerToken;
+
+    if (token) {
+      const session = verifyAccessTokenDetailed(token, config.jwtSecret);
+      if (session) {
+        db.prepare(`INSERT OR IGNORE INTO revoked_tokens (jti, expires_at, revoked_at) VALUES (?, ?, ?)`).run(
+          session.jti,
+          session.expiresAt,
+          new Date().toISOString()
+        );
+        logAuditEvent(db, {
+          userId: session.user.id,
+          username: session.user.username,
+          action: 'LOGOUT',
+          resource: 'POST /api/auth/logout',
+          ipAddress: getClientIp(req),
+          details: { jti_revoked: true },
+        });
+      }
+    }
+
     res.clearCookie(config.cookieName, {
       httpOnly: true,
       sameSite: 'strict',
@@ -96,6 +130,39 @@ export function createAuthRouter(db: Db, config: ServerConfig): Router {
 
   router.get('/me', authenticate, (req, res) => {
     res.json({ user: req.user });
+  });
+
+  router.post('/change-password', authenticate, (req, res, next) => {
+    try {
+      const { current_password, new_password } = changePasswordSchema.parse(req.body);
+      const userRow = db
+        .prepare(`SELECT id, username, name, role, password_hash FROM users WHERE id = ?`)
+        .get(req.user!.id) as unknown as UserRow | undefined;
+
+      if (!userRow || !verifyPassword(current_password, userRow.password_hash)) {
+        res.status(400).json({ error: 'Current password is incorrect', code: 'INVALID_CURRENT_PASSWORD' });
+        return;
+      }
+
+      const nextHash = hashPassword(new_password);
+      db.prepare(`UPDATE users SET password_hash = ?, must_change_password = 0 WHERE id = ?`).run(
+        nextHash,
+        userRow.id
+      );
+
+      logAuditEvent(db, {
+        userId: userRow.id,
+        username: userRow.username,
+        action: 'PASSWORD_CHANGED',
+        resource: 'POST /api/auth/change-password',
+        ipAddress: getClientIp(req),
+        details: { rotated: true },
+      });
+
+      res.json({ ok: true });
+    } catch (err) {
+      next(err);
+    }
   });
 
   return router;

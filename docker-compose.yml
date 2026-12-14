@@ -1,0 +1,33 @@
+services:
+  pos-app:
+    build: .
+    ports:
+      - "4000:4000"
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      CORS_ORIGIN: http://localhost:4000
+      JWT_SECRET: ${JWT_SECRET:-replace-with-strong-64-char-production-secret-before-deploying!}
+      DATABASE_PATH: /app/server/data/sabor_barrio.sqlite
+      # Uncomment when attaching PostgreSQL adapter in multi-branch cloud deployments:
+      # DATABASE_URL: postgresql://sabor:sabor_secure_2026@postgres:5432/sabor_barrio
+    volumes:
+      - pos_data:/app/server/data
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: sabor_barrio
+      POSTGRES_USER: sabor
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_in_prod_2026}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./server/src/db/schema.postgres.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    restart: unless-stopped
+
+volumes:
+  pos_data:
+  pg_data:

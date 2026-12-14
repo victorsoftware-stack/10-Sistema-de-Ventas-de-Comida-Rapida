@@ -1,11 +1,17 @@
 import crypto from 'node:crypto';
 import { Router } from 'express';
 import {
+  cashExpenseCreateSchema,
+  closeShiftSchema,
   createOrderSchema,
   openShiftSchema,
   syncPushSchema,
   updateOrderStatusSchema,
+  type BusinessSettings,
+  type CashExpense,
   type Category,
+  type Customer,
+  type Ingredient,
   type SyncPullResponse,
   type SyncPushResult,
 } from '@sabor/shared';
@@ -13,16 +19,19 @@ import type { Db } from '../db/connection.js';
 import type { ServerConfig } from '../config.js';
 import { createAuthMiddleware, getClientIp } from '../security/middleware.js';
 import { logAuditEvent } from '../security/audit.js';
-import { createOrderCanonical, findOrderById, hydrateOrders } from '../services/orderService.js';
+import {
+  adjustIngredientsForOrderItems,
+  createOrderCanonical,
+  findOrderById,
+  hydrateOrders,
+} from '../services/orderService.js';
 import { mapProductRow } from './catalog.js';
+import { computeStockStatusByProduct } from './inventory.js';
 
 export function createSyncRouter(db: Db, config: ServerConfig): Router {
   const router = Router();
-  const authenticate = createAuthMiddleware(config);
+  const authenticate = createAuthMiddleware(config, db);
 
-  /**
-   * Public lightweight heartbeat used by the Offline-First Sync Engine to verify real API reachability.
-   */
   router.get('/health', (_req, res) => {
     res.json({
       status: 'ok',
@@ -70,6 +79,9 @@ export function createSyncRouter(db: Db, config: ServerConfig): Router {
               new Date().toISOString(),
               orderId
             );
+            if (status === 'CANCELLED' && existing.status !== 'CANCELLED') {
+              adjustIngredientsForOrderItems(db, existing.items, 'RESTORE');
+            }
             results.push({
               op_id: op.op_id,
               status: 'APPLIED',
@@ -96,6 +108,53 @@ export function createSyncRouter(db: Db, config: ServerConfig): Router {
               parsedShift.id ?? crypto.randomUUID(),
               req.user!.id,
               parsedShift.opening_cash_cop,
+              op.created_at
+            );
+            results.push({ op_id: op.op_id, status: 'APPLIED' });
+          } else if (op.entity === 'CLOSE_SHIFT') {
+            const shiftId = typeof op.payload.shift_id === 'string' ? op.payload.shift_id : '';
+            const { closing_cash_cop } = closeShiftSchema.parse({
+              closing_cash_cop: op.payload.closing_cash_cop,
+            });
+            const shift = db
+              .prepare(`SELECT id, user_id, status FROM cash_shifts WHERE id = ?`)
+              .get(shiftId) as { id: string; user_id: string; status: string } | undefined;
+            if (!shift) {
+              results.push({ op_id: op.op_id, status: 'REJECTED', error: 'Shift not found' });
+              continue;
+            }
+            if (shift.status === 'CLOSED') {
+              results.push({ op_id: op.op_id, status: 'DUPLICATE' });
+              continue;
+            }
+            if (req.user!.role !== 'ADMIN' && shift.user_id !== req.user!.id) {
+              results.push({ op_id: op.op_id, status: 'REJECTED', error: 'Forbidden' });
+              continue;
+            }
+            db.prepare(`UPDATE cash_shifts SET closing_cash_cop = ?, status = 'CLOSED', closed_at = ? WHERE id = ?`).run(
+              closing_cash_cop,
+              op.created_at,
+              shiftId
+            );
+            results.push({ op_id: op.op_id, status: 'APPLIED' });
+          } else if (op.entity === 'CASH_EXPENSE') {
+            const parsedExp = cashExpenseCreateSchema.parse(op.payload);
+            const expId = parsedExp.id ?? crypto.randomUUID();
+            const existingExp = db.prepare(`SELECT id FROM cash_expenses WHERE id = ?`).get(expId);
+            if (existingExp) {
+              results.push({ op_id: op.op_id, status: 'DUPLICATE' });
+              continue;
+            }
+            db.prepare(`
+              INSERT INTO cash_expenses (id, shift_id, user_id, category, description, amount_cop, created_at)
+              VALUES (?, ?, ?, ?, ?, ?, ?)
+            `).run(
+              expId,
+              parsedExp.shift_id ?? null,
+              req.user!.id,
+              parsedExp.category,
+              parsedExp.description,
+              parsedExp.amount_cop,
               op.created_at
             );
             results.push({ op_id: op.op_id, status: 'APPLIED' });
@@ -133,9 +192,6 @@ export function createSyncRouter(db: Db, config: ServerConfig): Router {
     }
   });
 
-  /**
-   * Online -> Offline Delta Pull: Downloads updated catalog, recent orders, and current cash shift.
-   */
   router.get('/sync/pull', authenticate, (req, res, next) => {
     try {
       const since = typeof req.query.since === 'string' && req.query.since.length >= 10 ? req.query.since : null;
@@ -191,10 +247,37 @@ export function createSyncRouter(db: Db, config: ServerConfig): Router {
           }
         | undefined;
 
+      const expenses = db
+        .prepare(
+          `SELECT e.*, u.name AS user_name FROM cash_expenses e LEFT JOIN users u ON u.id = e.user_id ORDER BY e.created_at DESC LIMIT 80`
+        )
+        .all() as unknown as CashExpense[];
+
+      const ingredients = db
+        .prepare(`SELECT * FROM ingredients ORDER BY (stock_qty <= min_stock_qty) DESC, name_es ASC`)
+        .all() as unknown as Ingredient[];
+
+      const customers = db
+        .prepare(`SELECT * FROM customers ORDER BY orders_count DESC, updated_at DESC LIMIT 100`)
+        .all() as unknown as Customer[];
+
+      const settings = db
+        .prepare(`SELECT * FROM business_settings WHERE id = 1`)
+        .get() as unknown as BusinessSettings;
+
+      const stockMap = computeStockStatusByProduct(db);
+
       const response: SyncPullResponse = {
         server_time: new Date().toISOString(),
         categories,
-        products: (productRows as never[]).map(mapProductRow),
+        products: (productRows as never[]).map((row) => {
+          const mapped = mapProductRow(row);
+          return {
+            ...mapped,
+            stock_status: stockMap.get(mapped.id) ?? 'OK',
+            available: mapped.available && stockMap.get(mapped.id) !== 'OUT',
+          };
+        }),
         orders: hydrateOrders(db, orderRows as never[]),
         active_shift: activeShiftRow
           ? {
@@ -208,6 +291,10 @@ export function createSyncRouter(db: Db, config: ServerConfig): Router {
               closed_at: activeShiftRow.closed_at,
             }
           : null,
+        expenses,
+        ingredients,
+        customers,
+        settings,
       };
 
       res.json(response);

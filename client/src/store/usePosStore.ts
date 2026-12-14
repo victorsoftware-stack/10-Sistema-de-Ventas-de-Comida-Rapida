@@ -8,7 +8,7 @@ import type {
 } from '@sabor/shared';
 import { setSimulatedOfflineFlag } from '../api/client';
 
-export type NavTab = 'pos' | 'kitchen' | 'cash' | 'flyer' | 'admin' | 'security';
+export type NavTab = 'pos' | 'kitchen' | 'cash' | 'inventory' | 'flyer' | 'admin' | 'security';
 
 export interface CartEntry {
   key: string;

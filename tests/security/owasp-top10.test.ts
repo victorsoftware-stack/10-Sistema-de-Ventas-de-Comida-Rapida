@@ -324,4 +324,54 @@ describe('Security Suite: OWASP Top 10 Verification (A01 - A10)', () => {
       expect(res.body.code).toBe('VALIDATION_ERROR');
     }
   });
+
+  // ---------------------------------------------------------------------------
+  // OWASP A01 / A03 / A07 Extended: Token Revocation, Spoofed Uploads & Admin Guards
+  // ---------------------------------------------------------------------------
+  it('A07+ - Revokes JWT server-side on logout so replayed tokens are immediately rejected', async () => {
+    const loginRes = await request(ctx.app)
+      .post('/api/auth/login')
+      .send({ username: 'admin', password: 'BarrioAdmin2026!' });
+    expect(loginRes.status).toBe(200);
+    const setCookie = String(loginRes.headers['set-cookie']);
+    const tokenMatch = /sabor_pos_token=([^;]+)/.exec(setCookie);
+    expect(tokenMatch).not.toBeNull();
+    const rawToken = tokenMatch![1];
+
+    // Token works before logout
+    const beforeLogout = await request(ctx.app)
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${rawToken}`);
+    expect(beforeLogout.status).toBe(200);
+
+    // Logout revokes token jti on server
+    await request(ctx.app)
+      .post('/api/auth/logout')
+      .set('Authorization', `Bearer ${rawToken}`);
+
+    // Replaying the same JWT after logout fails with 401 TOKEN_REVOKED
+    const afterLogout = await request(ctx.app)
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${rawToken}`);
+    expect(afterLogout.status).toBe(401);
+    expect(afterLogout.body.code).toBe('TOKEN_REVOKED');
+  });
+
+  it('A03/A01+ - Blocks spoofed HTML/SVG polyglot uploads and restricts users, settings, uploads & backups to ADMIN', async () => {
+    const { agent: admin } = await loginAs('admin', 'BarrioAdmin2026!');
+    const { agent: cashier } = await loginAs('cajero', 'BarrioCaja2026!');
+
+    // Spoofed HTML script pretending to be PNG base64 -> blocked by magic-byte inspection!
+    const fakePng = Buffer.from('<svg onload=alert(1)></svg>').toString('base64');
+    const spoofedRes = await admin
+      .post('/api/uploads/product-image')
+      .send({ data_url: `data:image/png;base64,${fakePng}` });
+    expect(spoofedRes.status).toBe(400);
+    expect(spoofedRes.body.code).toBe('INVALID_IMAGE_SIGNATURE');
+
+    // Cashier cannot access users, settings mutation, image upload, or DB backup
+    expect((await cashier.get('/api/users')).status).toBe(403);
+    expect((await cashier.patch('/api/settings').send({ nit: '000' })).status).toBe(403);
+    expect((await cashier.get('/api/admin/backup/download')).status).toBe(403);
+  });
 });

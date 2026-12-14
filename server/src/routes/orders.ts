@@ -1,14 +1,24 @@
 import { Router } from 'express';
-import { createOrderSchema, updateOrderStatusSchema, type OrderStatus } from '@sabor/shared';
+import {
+  createOrderSchema,
+  updateDeliverySchema,
+  updateOrderStatusSchema,
+  type OrderStatus,
+} from '@sabor/shared';
 import type { Db } from '../db/connection.js';
 import type { ServerConfig } from '../config.js';
 import { createAuthMiddleware, getClientIp } from '../security/middleware.js';
 import { logAuditEvent } from '../security/audit.js';
-import { createOrderCanonical, findOrderById, hydrateOrders } from '../services/orderService.js';
+import {
+  adjustIngredientsForOrderItems,
+  createOrderCanonical,
+  findOrderById,
+  hydrateOrders,
+} from '../services/orderService.js';
 
 export function createOrdersRouter(db: Db, config: ServerConfig): Router {
   const router = Router();
-  const authenticate = createAuthMiddleware(config);
+  const authenticate = createAuthMiddleware(config, db);
 
   router.use(authenticate);
 
@@ -68,7 +78,6 @@ export function createOrdersRouter(db: Db, config: ServerConfig): Router {
         return;
       }
 
-      // OWASP A01: Only ADMIN can cancel someone else's order or cancel an already COMPLETED order
       if (status === 'CANCELLED') {
         const isOwner = existing.user_id === req.user!.id;
         if (req.user!.role !== 'ADMIN' && (!isOwner || existing.status === 'COMPLETED')) {
@@ -91,6 +100,11 @@ export function createOrdersRouter(db: Db, config: ServerConfig): Router {
       const now = new Date().toISOString();
       db.prepare(`UPDATE orders SET status = ?, updated_at = ? WHERE id = ?`).run(status, now, orderId);
 
+      // Restore deducted recipe ingredients when cancelling a non-cancelled order
+      if (status === 'CANCELLED' && existing.status !== 'CANCELLED') {
+        adjustIngredientsForOrderItems(db, existing.items, 'RESTORE');
+      }
+
       logAuditEvent(db, {
         userId: req.user!.id,
         username: req.user!.username,
@@ -102,6 +116,42 @@ export function createOrdersRouter(db: Db, config: ServerConfig): Router {
 
       const updated = findOrderById(db, orderId);
       res.json({ order: updated });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.patch('/:id/delivery', (req, res, next) => {
+    try {
+      const orderId = String(req.params.id);
+      const existing = findOrderById(db, orderId);
+      if (!existing) {
+        res.status(404).json({ error: 'Order not found', code: 'NOT_FOUND' });
+        return;
+      }
+
+      const data = updateDeliverySchema.parse(req.body);
+      const now = new Date().toISOString();
+      const nextDriver = data.driver_name !== undefined ? data.driver_name : (existing.driver_name ?? '');
+
+      db.prepare(
+        `UPDATE orders SET driver_name = ?, delivery_status = ?, updated_at = ? WHERE id = ?`
+      ).run(nextDriver, data.delivery_status, now, orderId);
+
+      if (data.delivery_status === 'DELIVERED' && existing.status !== 'COMPLETED' && existing.status !== 'CANCELLED') {
+        db.prepare(`UPDATE orders SET status = 'COMPLETED', updated_at = ? WHERE id = ?`).run(now, orderId);
+      }
+
+      logAuditEvent(db, {
+        userId: req.user!.id,
+        username: req.user!.username,
+        action: 'DELIVERY_UPDATED',
+        resource: `orders/${orderId}`,
+        ipAddress: getClientIp(req),
+        details: { driver_name: nextDriver, delivery_status: data.delivery_status },
+      });
+
+      res.json({ order: findOrderById(db, orderId) });
     } catch (err) {
       next(err);
     }

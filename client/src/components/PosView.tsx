@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   Banknote,
   Bike,
   CreditCard,
   Flame,
   Minus,
   Plus,
+  QrCode,
   Search,
   ShoppingBag,
   SlidersHorizontal,
@@ -18,16 +20,19 @@ import {
   calculateChangeCOP,
   COLOMBIAN_BILLS_COP,
   formatCOP,
+  type BusinessSettings,
   type Category,
+  type Customer,
   type Order,
   type OrderType,
   type PaymentMethod,
   type Product,
 } from '@sabor/shared';
-import { offlineDb } from '../db/offlineDb';
+import { getCachedSettings, offlineDb } from '../db/offlineDb';
 import { createOrderOfflineFirst } from '../sync/syncEngine';
 import { t } from '../i18n/translations';
 import { usePosStore } from '../store/usePosStore';
+import { buildColombianTransferQrPayload, generateQrDataUrl } from '../utils/qrHelper';
 import { ProductModifierModal } from './ProductModifierModal';
 import { ReceiptModal } from './ReceiptModal';
 
@@ -50,30 +55,45 @@ export function PosView({ onOrderCreated }: PosViewProps) {
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [settings, setSettings] = useState<BusinessSettings | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [search, setSearch] = useState('');
   const [customizingProduct, setCustomizingProduct] = useState<Product | null>(null);
 
   // Checkout state
+  const [selectedCustomerId, setSelectedCustomerId] = useState<string>('');
   const [customerName, setCustomerName] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
+  const [deliveryAddress, setDeliveryAddress] = useState('');
+  const [deliveryNeighborhood, setDeliveryNeighborhood] = useState('');
+  const [deliveryFeeCop, setDeliveryFeeCop] = useState<number>(4000);
   const [orderNotes, setOrderNotes] = useState('');
   const [orderType, setOrderType] = useState<OrderType>('DINE_IN');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('CASH');
   const [discountCop, setDiscountCop] = useState<number>(0);
   const [cashReceived, setCashReceived] = useState<number>(0);
+  const [transferQrUrl, setTransferQrUrl] = useState<string>('');
   const [submitting, setSubmitting] = useState(false);
   const [receiptOrder, setReceiptOrder] = useState<Order | null>(null);
 
   useEffect(() => {
     let active = true;
     async function load() {
-      const [cats, prods] = await Promise.all([
+      const [cats, prods, custs, cachedSettings] = await Promise.all([
         offlineDb.categories.orderBy('sort_order').toArray(),
         offlineDb.products.toArray(),
+        offlineDb.customers.toArray(),
+        getCachedSettings(),
       ]);
       if (!active) return;
       setCategories(cats);
       setProducts(prods);
+      setCustomers(custs);
+      setSettings(cachedSettings);
+      if (cachedSettings?.default_delivery_fee_cop !== undefined) {
+        setDeliveryFeeCop(cachedSettings.default_delivery_fee_cop);
+      }
     }
     load();
     return () => {
@@ -104,8 +124,36 @@ export function PosView({ onOrderCreated }: PosViewProps) {
 
   const maxDiscountCop = Math.floor(subtotalCop * (user?.role === 'ADMIN' ? 0.5 : 0.3));
   const safeDiscountCop = Math.min(Math.max(0, Math.round(discountCop || 0)), maxDiscountCop);
-  const totalCop = Math.max(0, subtotalCop - safeDiscountCop);
+  const effectiveDeliveryFee = orderType === 'DELIVERY' ? Math.max(0, Math.round(deliveryFeeCop || 0)) : 0;
+  const totalCop = Math.max(0, subtotalCop - safeDiscountCop + effectiveDeliveryFee);
   const changeCop = paymentMethod === 'CASH' ? calculateChangeCOP(totalCop, cashReceived) : 0;
+
+  useEffect(() => {
+    if (paymentMethod !== 'TRANSFER' || totalCop <= 0) {
+      setTransferQrUrl('');
+      return;
+    }
+    const payload = buildColombianTransferQrPayload(
+      settings?.nequi_number || '3105550199',
+      settings?.daviplata_number || '3105550199',
+      totalCop,
+      customerName || 'MOST'
+    );
+    generateQrDataUrl(payload, 150).then(setTransferQrUrl).catch(() => setTransferQrUrl(''));
+  }, [paymentMethod, totalCop, settings, customerName]);
+
+  function handleSelectCustomer(custId: string) {
+    setSelectedCustomerId(custId);
+    const found = customers.find((c) => c.id === custId);
+    if (found) {
+      setCustomerName(found.name);
+      setCustomerPhone(found.phone);
+      setDeliveryAddress(found.address);
+      setDeliveryNeighborhood(found.neighborhood);
+      setDeliveryFeeCop(found.delivery_fee_cop);
+      if (found.notes && !orderNotes) setOrderNotes(found.notes);
+    }
+  }
 
   async function handleCheckout() {
     if (!user || cart.length === 0) return;
@@ -121,7 +169,12 @@ export function PosView({ onOrderCreated }: PosViewProps) {
       const { order, syncedImmediately } = await createOrderOfflineFirst({
         user,
         shiftId: openShift?.id ?? null,
+        customerId: selectedCustomerId || null,
         customerName,
+        customerPhone,
+        deliveryAddress: orderType === 'DELIVERY' ? deliveryAddress : '',
+        deliveryNeighborhood: orderType === 'DELIVERY' ? deliveryNeighborhood : '',
+        deliveryFeeCop: effectiveDeliveryFee,
         orderType,
         paymentMethod,
         discountCop: safeDiscountCop,
@@ -136,7 +189,11 @@ export function PosView({ onOrderCreated }: PosViewProps) {
       });
 
       clearCart();
+      setSelectedCustomerId('');
       setCustomerName('');
+      setCustomerPhone('');
+      setDeliveryAddress('');
+      setDeliveryNeighborhood('');
       setOrderNotes('');
       setDiscountCop(0);
       setCashReceived(0);
@@ -172,10 +229,9 @@ export function PosView({ onOrderCreated }: PosViewProps) {
   }
 
   return (
-    <div className="mx-auto grid max-w-[1600px] grid-cols-1 gap-5 px-4 py-5 lg:grid-cols-12">
-      {/* LEFT: Appetizing Menu Browser */}
+    <div className="mx-auto grid max-w-[1650px] grid-cols-1 gap-5 px-4 py-5 lg:grid-cols-12">
+      {/* LEFT: Appetizing Menu Browser with Real Food Photography */}
       <section className="lg:col-span-8 space-y-4">
-        {/* Search + Category Pills */}
         <div className="rounded-3xl border border-amber-200/80 bg-white/90 p-4 shadow-sm dark:border-stone-800 dark:bg-[#221C18]">
           <div className="relative">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400" />
@@ -220,7 +276,6 @@ export function PosView({ onOrderCreated }: PosViewProps) {
           </div>
         </div>
 
-        {/* Product Cards Grid */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {filteredProducts.map((prod) => {
             const name = lang === 'en' ? prod.name_en : prod.name_es;
@@ -241,7 +296,15 @@ export function PosView({ onOrderCreated }: PosViewProps) {
                     alt={name}
                     className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                   />
-                  <div className="absolute left-3 top-3 flex gap-1.5">{renderBadge(prod.badge)}</div>
+                  <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
+                    {renderBadge(prod.badge)}
+                    {prod.stock_status === 'LOW' && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-950/85 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-200">
+                        <AlertTriangle className="h-3 w-3" />
+                        {lang === 'en' ? 'Low Stock' : 'Stock Bajo'}
+                      </span>
+                    )}
+                  </div>
                   <div className="absolute bottom-3 right-3 rounded-2xl bg-stone-950/85 px-3 py-1 font-display text-base font-bold text-[#FFB703] shadow-lg backdrop-blur-sm">
                     {formatCOP(prod.price_cop, lang)}
                   </div>
@@ -287,10 +350,9 @@ export function PosView({ onOrderCreated }: PosViewProps) {
         </div>
       </section>
 
-      {/* RIGHT: Smart Cart & COP Checkout Panel */}
+      {/* RIGHT: Smart Cart, CRM Delivery & Nequi/Daviplata QR Checkout */}
       <aside className="lg:col-span-4">
         <div className="sticky top-20 flex flex-col overflow-hidden rounded-3xl border-2 border-amber-300/80 bg-white shadow-xl shadow-orange-950/10 dark:border-stone-700 dark:bg-[#221C18]">
-          {/* Cart Header */}
           <div className="flex items-center justify-between bg-gradient-to-r from-[#E63946] to-[#FB8500] px-5 py-3.5 text-white">
             <div className="flex items-center gap-2">
               <ShoppingBag className="h-5 w-5 text-[#FFE066]" />
@@ -310,10 +372,9 @@ export function PosView({ onOrderCreated }: PosViewProps) {
             )}
           </div>
 
-          {/* Cart Items */}
-          <div className="max-h-[300px] overflow-y-auto p-4 space-y-2.5">
+          <div className="max-h-[250px] overflow-y-auto p-4 space-y-2.5">
             {cart.length === 0 ? (
-              <div className="py-10 text-center">
+              <div className="py-8 text-center">
                 <p className="text-4xl">🍔🌭🍟</p>
                 <p className="font-display mt-2 text-lg font-bold text-stone-700 dark:text-stone-200">
                   {t(lang, 'cartEmpty')}
@@ -341,9 +402,7 @@ export function PosView({ onOrderCreated }: PosViewProps) {
                         </p>
                       )}
                       {entry.notes && (
-                        <p className="text-[11px] italic text-amber-700 dark:text-amber-300">
-                          “{entry.notes}”
-                        </p>
+                        <p className="text-[11px] italic text-amber-700 dark:text-amber-300">“{entry.notes}”</p>
                       )}
                       <p className="mt-1 text-xs font-extrabold text-[#E63946] dark:text-[#FFB703]">
                         {formatCOP(lineCop, lang)}
@@ -380,8 +439,7 @@ export function PosView({ onOrderCreated }: PosViewProps) {
             )}
           </div>
 
-          {/* Checkout Controls */}
-          <div className="border-t-2 border-dashed border-amber-200 p-4 space-y-3 bg-amber-50/40 dark:border-stone-700 dark:bg-[#1A1512]">
+          <div className="border-t-2 border-dashed border-amber-200 p-4 space-y-2.5 bg-amber-50/40 dark:border-stone-700 dark:bg-[#1A1512]">
             {/* Order Type */}
             <div className="grid grid-cols-3 gap-1.5">
               {(
@@ -395,6 +453,7 @@ export function PosView({ onOrderCreated }: PosViewProps) {
                   key={id}
                   type="button"
                   onClick={() => setOrderType(id)}
+                  data-testid={`order-type-${id}`}
                   className={`flex items-center justify-center gap-1 rounded-xl py-2 text-xs font-extrabold transition cursor-pointer ${
                     orderType === id
                       ? 'bg-[#FFB703] text-stone-950 shadow-sm'
@@ -407,8 +466,25 @@ export function PosView({ onOrderCreated }: PosViewProps) {
               ))}
             </div>
 
-            {/* Customer & Notes */}
-            <div className="grid grid-cols-1 gap-2">
+            {/* Frequent Customer Picker + Delivery Details */}
+            {customers.length > 0 && (
+              <select
+                value={selectedCustomerId}
+                onChange={(e) => handleSelectCustomer(e.target.value)}
+                className="w-full rounded-xl border border-amber-200 bg-white px-3 py-1.5 text-xs font-bold text-stone-700 dark:border-stone-700 dark:bg-[#14110F] dark:text-stone-200"
+              >
+                <option value="">
+                  {lang === 'en' ? '⚡ Pick frequent customer (optional)...' : '⚡ Elegir cliente frecuente (opcional)...'}
+                </option>
+                {customers.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} · {c.phone} ({c.neighborhood || 'Barrio'})
+                  </option>
+                ))}
+              </select>
+            )}
+
+            <div className="grid grid-cols-2 gap-1.5">
               <input
                 type="text"
                 maxLength={70}
@@ -416,17 +492,58 @@ export function PosView({ onOrderCreated }: PosViewProps) {
                 onChange={(e) => setCustomerName(e.target.value.replace(/[<>]/g, ''))}
                 placeholder={t(lang, 'customerPlaceholder')}
                 data-testid="checkout-customer-input"
-                className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-xs font-bold text-stone-800 focus:border-[#E63946] focus:outline-none dark:border-stone-700 dark:bg-[#14110F] dark:text-white"
+                className="rounded-xl border border-amber-200 bg-white px-3 py-1.5 text-xs font-bold text-stone-800 focus:border-[#E63946] focus:outline-none dark:border-stone-700 dark:bg-[#14110F] dark:text-white"
               />
               <input
                 type="text"
-                maxLength={180}
-                value={orderNotes}
-                onChange={(e) => setOrderNotes(e.target.value.replace(/[<>]/g, ''))}
-                placeholder={t(lang, 'orderNotesPlaceholder')}
-                className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-xs font-semibold text-stone-800 focus:border-[#E63946] focus:outline-none dark:border-stone-700 dark:bg-[#14110F] dark:text-white"
+                maxLength={24}
+                value={customerPhone}
+                onChange={(e) => setCustomerPhone(e.target.value.replace(/[<>]/g, ''))}
+                placeholder="WhatsApp / Tel"
+                className="rounded-xl border border-amber-200 bg-white px-3 py-1.5 text-xs font-bold text-stone-800 focus:border-[#E63946] focus:outline-none dark:border-stone-700 dark:bg-[#14110F] dark:text-white"
               />
             </div>
+
+            {orderType === 'DELIVERY' && (
+              <div className="space-y-1.5 rounded-2xl border border-orange-300/80 bg-orange-50/70 p-2.5 dark:border-orange-900/50 dark:bg-orange-950/20">
+                <input
+                  type="text"
+                  maxLength={140}
+                  value={deliveryAddress}
+                  onChange={(e) => setDeliveryAddress(e.target.value.replace(/[<>]/g, ''))}
+                  placeholder={lang === 'en' ? 'Delivery street address' : 'Dirección exacta de entrega'}
+                  className="w-full rounded-xl border border-amber-200 bg-white px-2.5 py-1.5 text-xs font-bold dark:border-stone-700 dark:bg-[#14110F]"
+                />
+                <div className="grid grid-cols-2 gap-1.5">
+                  <input
+                    type="text"
+                    maxLength={60}
+                    value={deliveryNeighborhood}
+                    onChange={(e) => setDeliveryNeighborhood(e.target.value.replace(/[<>]/g, ''))}
+                    placeholder={lang === 'en' ? 'Neighborhood' : 'Barrio'}
+                    className="rounded-xl border border-amber-200 bg-white px-2.5 py-1.5 text-xs font-bold dark:border-stone-700 dark:bg-[#14110F]"
+                  />
+                  <input
+                    type="number"
+                    min={0}
+                    step={500}
+                    value={deliveryFeeCop}
+                    onChange={(e) => setDeliveryFeeCop(Math.max(0, Number(e.target.value) || 0))}
+                    placeholder="Domicilio COP"
+                    className="rounded-xl border border-amber-200 bg-white px-2.5 py-1.5 text-right text-xs font-extrabold dark:border-stone-700 dark:bg-[#14110F]"
+                  />
+                </div>
+              </div>
+            )}
+
+            <input
+              type="text"
+              maxLength={180}
+              value={orderNotes}
+              onChange={(e) => setOrderNotes(e.target.value.replace(/[<>]/g, ''))}
+              placeholder={t(lang, 'orderNotesPlaceholder')}
+              className="w-full rounded-xl border border-amber-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-800 focus:border-[#E63946] focus:outline-none dark:border-stone-700 dark:bg-[#14110F] dark:text-white"
+            />
 
             {/* Payment Method */}
             <div className="grid grid-cols-3 gap-1.5">
@@ -454,12 +571,40 @@ export function PosView({ onOrderCreated }: PosViewProps) {
               ))}
             </div>
 
-            {/* Discount + Totals */}
-            <div className="space-y-1.5 rounded-2xl bg-white p-3 border border-amber-200/80 dark:bg-[#14110F] dark:border-stone-700">
+            {/* Nequi / Daviplata Scannable QR Preview */}
+            {paymentMethod === 'TRANSFER' && transferQrUrl && (
+              <div className="flex items-center gap-3 rounded-2xl border border-purple-300 bg-purple-50/80 p-2.5 dark:border-purple-900/60 dark:bg-purple-950/30">
+                <img src={transferQrUrl} alt="QR Nequi Daviplata" className="h-20 w-20 rounded-xl border border-purple-200 bg-white p-1" />
+                <div className="text-[11px] leading-snug">
+                  <p className="flex items-center gap-1 font-extrabold text-purple-900 dark:text-purple-200">
+                    <QrCode className="h-3.5 w-3.5" />
+                    QR Nequi / Daviplata
+                  </p>
+                  <p className="font-mono font-bold text-stone-700 dark:text-stone-200">
+                    Nequi: {settings?.nequi_number || '3105550199'}
+                  </p>
+                  <p className="font-mono font-bold text-stone-700 dark:text-stone-200">
+                    Daviplata: {settings?.daviplata_number || '3105550199'}
+                  </p>
+                  <p className="font-extrabold text-[#E63946] dark:text-[#FFB703]">
+                    {formatCOP(totalCop, lang, true)}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* Totals */}
+            <div className="space-y-1 rounded-2xl bg-white p-3 border border-amber-200/80 dark:bg-[#14110F] dark:border-stone-700">
               <div className="flex items-center justify-between text-xs font-bold text-stone-600 dark:text-stone-400">
                 <span>{t(lang, 'subtotal')}</span>
                 <span>{formatCOP(subtotalCop, lang)}</span>
               </div>
+              {effectiveDeliveryFee > 0 && (
+                <div className="flex items-center justify-between text-xs font-bold text-stone-600 dark:text-stone-400">
+                  <span>{lang === 'en' ? 'Delivery' : 'Domicilio'}</span>
+                  <span>+{formatCOP(effectiveDeliveryFee, lang)}</span>
+                </div>
+              )}
               <div className="flex items-center justify-between gap-2 text-xs font-bold text-stone-600 dark:text-stone-400">
                 <span>{t(lang, 'discount')}</span>
                 <input
@@ -470,7 +615,7 @@ export function PosView({ onOrderCreated }: PosViewProps) {
                   value={discountCop || ''}
                   onChange={(e) => setDiscountCop(Math.max(0, Number(e.target.value) || 0))}
                   placeholder="0"
-                  className="w-28 rounded-lg border border-amber-200 bg-amber-50/50 px-2 py-1 text-right text-xs font-extrabold text-stone-800 dark:border-stone-700 dark:bg-[#221C18] dark:text-white"
+                  className="w-24 rounded-lg border border-amber-200 bg-amber-50/50 px-2 py-0.5 text-right text-xs font-extrabold text-stone-800 dark:border-stone-700 dark:bg-[#221C18] dark:text-white"
                 />
               </div>
               <div className="flex items-center justify-between border-t border-amber-100 pt-1.5 font-display text-xl font-bold text-[#E63946] dark:border-stone-800 dark:text-[#FFB703]">
@@ -479,9 +624,8 @@ export function PosView({ onOrderCreated }: PosViewProps) {
               </div>
             </div>
 
-            {/* Cash Received + Colombian Banknote Quick Buttons */}
             {paymentMethod === 'CASH' && (
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <label className="text-xs font-extrabold text-stone-700 dark:text-stone-300">
                     {t(lang, 'cashReceived')}
@@ -514,7 +658,7 @@ export function PosView({ onOrderCreated }: PosViewProps) {
                       key={bill}
                       type="button"
                       onClick={() => setCashReceived((prev) => prev + bill)}
-                      className="rounded-xl border border-amber-300/80 bg-white py-1.5 text-xs font-extrabold text-stone-800 hover:bg-[#FFB703] hover:text-stone-950 transition dark:border-stone-700 dark:bg-[#221C18] dark:text-amber-200 cursor-pointer"
+                      className="rounded-xl border border-amber-300/80 bg-white py-1 text-xs font-extrabold text-stone-800 hover:bg-[#FFB703] hover:text-stone-950 transition dark:border-stone-700 dark:bg-[#221C18] dark:text-amber-200 cursor-pointer"
                     >
                       +{formatCOP(bill, lang)}
                     </button>
@@ -522,7 +666,7 @@ export function PosView({ onOrderCreated }: PosViewProps) {
                 </div>
 
                 {cashReceived >= totalCop && totalCop > 0 && (
-                  <div className="flex items-center justify-between rounded-xl bg-emerald-100/90 px-3 py-2 text-xs font-extrabold text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200">
+                  <div className="flex items-center justify-between rounded-xl bg-emerald-100/90 px-3 py-1.5 text-xs font-extrabold text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200">
                     <span>{t(lang, 'changeDue')}</span>
                     <span data-testid="change-due-cop">{formatCOP(changeCop, lang, true)}</span>
                   </div>
@@ -530,13 +674,12 @@ export function PosView({ onOrderCreated }: PosViewProps) {
               </div>
             )}
 
-            {/* Submit Checkout */}
             <button
               type="button"
               disabled={cart.length === 0 || submitting}
               onClick={handleCheckout}
               data-testid="checkout-submit-btn"
-              className="w-full rounded-2xl bg-[#E63946] py-3.5 font-display text-lg font-bold text-white shadow-lg shadow-red-500/30 hover:bg-[#C81D2B] active:scale-[0.99] transition disabled:opacity-45 cursor-pointer"
+              className="w-full rounded-2xl bg-[#E63946] py-3 font-display text-lg font-bold text-white shadow-lg shadow-red-500/30 hover:bg-[#C81D2B] active:scale-[0.99] transition disabled:opacity-45 cursor-pointer"
             >
               {submitting ? t(lang, 'processingSale') : t(lang, 'confirmSale')}
             </button>
@@ -544,7 +687,6 @@ export function PosView({ onOrderCreated }: PosViewProps) {
         </div>
       </aside>
 
-      {/* Modals */}
       {customizingProduct && (
         <ProductModifierModal
           product={customizingProduct}

@@ -1,6 +1,8 @@
 import type {
   AuthUser,
+  CashExpense,
   CashShift,
+  ExpenseCategory,
   Order,
   OrderItem,
   OrderModifier,
@@ -11,7 +13,7 @@ import type {
 } from '@sabor/shared';
 import { calculateChangeCOP } from '@sabor/shared';
 import { apiClient, isSimulatedOffline, NetworkOfflineError } from '../api/client';
-import { getMeta, offlineDb, setMeta, type OutboxRecord } from '../db/offlineDb';
+import { offlineDb, setMeta, type OutboxRecord } from '../db/offlineDb';
 
 export interface LocalCartItemInput {
   product: Product;
@@ -23,7 +25,13 @@ export interface LocalCartItemInput {
 export interface CreateLocalOrderParams {
   user: AuthUser;
   shiftId: string | null;
+  customerId?: string | null;
   customerName: string;
+  customerPhone?: string;
+  deliveryAddress?: string;
+  deliveryNeighborhood?: string;
+  deliveryFeeCop?: number;
+  driverName?: string;
   orderType: OrderType;
   paymentMethod: PaymentMethod;
   discountCop: number;
@@ -54,9 +62,6 @@ export async function checkConnectivity(): Promise<boolean> {
   }
 }
 
-/**
- * Bootstraps local catalog from server if online; falls back seamlessly to IndexedDB if offline.
- */
 export async function bootstrapCatalogOfflineFirst(): Promise<boolean> {
   try {
     const res = await apiClient.getCatalog();
@@ -72,11 +77,6 @@ export async function bootstrapCatalogOfflineFirst(): Promise<boolean> {
   }
 }
 
-/**
- * Local-First Order Checkout:
- * 1. Persists immediately in IndexedDB + syncOutbox so checkout works at 0ms even without internet.
- * 2. If online, immediately pushes to server and reconciles with canonical server order.
- */
 export async function createOrderOfflineFirst(
   params: CreateLocalOrderParams
 ): Promise<{ order: Order; syncedImmediately: boolean }> {
@@ -102,7 +102,8 @@ export async function createOrderOfflineFirst(
   });
 
   const subtotalCop = orderItems.reduce((sum, i) => sum + i.line_total_cop, 0);
-  const totalCop = Math.max(0, subtotalCop - params.discountCop);
+  const deliveryFeeCop = params.orderType === 'DELIVERY' ? Math.max(0, params.deliveryFeeCop || 0) : 0;
+  const totalCop = Math.max(0, subtotalCop - params.discountCop + deliveryFeeCop);
   const paidCop = params.paymentMethod === 'CASH' ? params.amountPaidCop : totalCop;
   const changeCop = params.paymentMethod === 'CASH' ? calculateChangeCOP(totalCop, paidCop) : 0;
 
@@ -115,7 +116,15 @@ export async function createOrderOfflineFirst(
     user_id: params.user.id,
     cashier_name: params.user.name,
     shift_id: params.shiftId,
+    customer_id: params.customerId ?? null,
     customer_name: params.customerName.trim() || 'Cliente Mostrador',
+    customer_phone: params.customerPhone?.trim() || '',
+    delivery_address: params.deliveryAddress?.trim() || '',
+    delivery_neighborhood: params.deliveryNeighborhood?.trim() || '',
+    delivery_fee_cop: deliveryFeeCop,
+    driver_name: params.driverName?.trim() || '',
+    delivery_status: params.orderType === 'DELIVERY' ? 'PENDING_DISPATCH' : 'NONE',
+    source: 'POS',
     order_type: params.orderType,
     payment_method: params.paymentMethod,
     subtotal_cop: subtotalCop,
@@ -136,7 +145,13 @@ export async function createOrderOfflineFirst(
     id: orderId,
     idempotency_key: idempotencyKey,
     shift_id: params.shiftId,
+    customer_id: params.customerId ?? null,
     customer_name: localOrder.customer_name,
+    customer_phone: localOrder.customer_phone,
+    delivery_address: localOrder.delivery_address,
+    delivery_neighborhood: localOrder.delivery_neighborhood,
+    delivery_fee_cop: deliveryFeeCop,
+    driver_name: localOrder.driver_name,
     order_type: localOrder.order_type,
     payment_method: localOrder.payment_method,
     discount_cop: localOrder.discount_cop,
@@ -152,7 +167,6 @@ export async function createOrderOfflineFirst(
     })),
   };
 
-  // Step 1: Commit locally FIRST (zero data loss if internet cuts mid-request)
   const outboxRecord: OutboxRecord = {
     op_id: `op-order-${orderId}`,
     entity: 'ORDER',
@@ -167,7 +181,6 @@ export async function createOrderOfflineFirst(
     await offlineDb.syncOutbox.put(outboxRecord);
   });
 
-  // Step 2: If online, try immediate online write so ticket shows canonical server number
   if (!isCurrentlyOffline) {
     try {
       const res = await apiClient.createOrder(serverPayload);
@@ -179,14 +192,12 @@ export async function createOrderOfflineFirst(
       return { order: canonical, syncedImmediately: true };
     } catch (err) {
       if (!(err instanceof NetworkOfflineError)) {
-        // Server rejected business rule (e.g., discount over limit) -> rollback local optimistic record
         await offlineDb.transaction('rw', offlineDb.orders, offlineDb.syncOutbox, async () => {
           await offlineDb.orders.delete(orderId);
           await offlineDb.syncOutbox.delete(outboxRecord.op_id);
         });
         throw err;
       }
-      // Network failed mid-flight -> mark origin as OFFLINE and keep safely queued in IndexedDB!
       const fallbackOffline: Order = { ...localOrder, sync_origin: 'OFFLINE', sync_state: 'PENDING' };
       await offlineDb.orders.put(fallbackOffline);
       return { order: fallbackOffline, syncedImmediately: false };
@@ -200,12 +211,7 @@ export async function updateOrderStatusOfflineFirst(orderId: string, status: Ord
   const existing = await offlineDb.orders.get(orderId);
   const now = new Date().toISOString();
   if (existing) {
-    await offlineDb.orders.put({
-      ...existing,
-      status,
-      updated_at: now,
-      sync_state: 'PENDING',
-    });
+    await offlineDb.orders.put({ ...existing, status, updated_at: now, sync_state: 'PENDING' });
   }
 
   const opId = `op-status-${orderId}-${Date.now()}`;
@@ -227,7 +233,6 @@ export async function updateOrderStatusOfflineFirst(orderId: string, status: Ord
       });
     } catch (err) {
       if (!(err instanceof NetworkOfflineError)) {
-        // Revert optimistic update on authorization/business rejection
         if (existing) await offlineDb.orders.put(existing);
         await offlineDb.syncOutbox.delete(opId);
         throw err;
@@ -246,6 +251,8 @@ export async function openShiftOfflineFirst(user: AuthUser, openingCashCop: numb
     opening_cash_cop: openingCashCop,
     closing_cash_cop: null,
     expected_cash_cop: openingCashCop,
+    expenses_total_cop: 0,
+    discrepancy_cop: null,
     status: 'OPEN',
     opened_at: now,
     closed_at: null,
@@ -280,8 +287,119 @@ export async function openShiftOfflineFirst(user: AuthUser, openingCashCop: numb
       }
     }
   }
-
   return localShift;
+}
+
+export async function closeShiftOfflineFirst(shift: CashShift, closingCashCop: number): Promise<CashShift> {
+  const now = new Date().toISOString();
+  const closedLocal: CashShift = {
+    ...shift,
+    closing_cash_cop: closingCashCop,
+    status: 'CLOSED',
+    closed_at: now,
+  };
+
+  const opId = `op-close-shift-${shift.id}`;
+  await offlineDb.transaction('rw', offlineDb.cashShifts, offlineDb.syncOutbox, async () => {
+    await offlineDb.cashShifts.put(closedLocal);
+    await offlineDb.syncOutbox.put({
+      op_id: opId,
+      entity: 'CLOSE_SHIFT',
+      payload: { shift_id: shift.id, closing_cash_cop: closingCashCop },
+      status: 'PENDING',
+      retries: 0,
+      created_at: now,
+    });
+  });
+
+  if (!isSimulatedOffline() && (typeof navigator === 'undefined' || navigator.onLine)) {
+    try {
+      const res = await apiClient.closeShift(shift.id, closingCashCop);
+      await offlineDb.transaction('rw', offlineDb.cashShifts, offlineDb.syncOutbox, async () => {
+        await offlineDb.cashShifts.put(res.shift);
+        await offlineDb.syncOutbox.delete(opId);
+      });
+      return res.shift;
+    } catch (err) {
+      if (!(err instanceof NetworkOfflineError)) {
+        await offlineDb.cashShifts.put(shift);
+        await offlineDb.syncOutbox.delete(opId);
+        throw err;
+      }
+    }
+  }
+
+  return closedLocal;
+}
+
+export async function createExpenseOfflineFirst(
+  user: AuthUser,
+  shiftId: string | null,
+  category: ExpenseCategory,
+  description: string,
+  amountCop: number
+): Promise<CashExpense> {
+  const id = makeUuid();
+  const now = new Date().toISOString();
+  const localExpense: CashExpense = {
+    id,
+    shift_id: shiftId,
+    user_id: user.id,
+    user_name: user.name,
+    category,
+    description: description.trim(),
+    amount_cop: amountCop,
+    created_at: now,
+  };
+
+  const opId = `op-exp-${id}`;
+  await offlineDb.transaction('rw', offlineDb.expenses, offlineDb.syncOutbox, async () => {
+    await offlineDb.expenses.put(localExpense);
+    await offlineDb.syncOutbox.put({
+      op_id: opId,
+      entity: 'CASH_EXPENSE',
+      payload: { id, shift_id: shiftId, category, description: localExpense.description, amount_cop: amountCop },
+      status: 'PENDING',
+      retries: 0,
+      created_at: now,
+    });
+  });
+
+  if (!isSimulatedOffline() && (typeof navigator === 'undefined' || navigator.onLine)) {
+    try {
+      const res = await apiClient.createExpense({
+        id,
+        shift_id: shiftId,
+        category,
+        description: localExpense.description,
+        amount_cop: amountCop,
+      });
+      await offlineDb.transaction('rw', offlineDb.expenses, offlineDb.syncOutbox, async () => {
+        await offlineDb.expenses.put(res.expense);
+        await offlineDb.syncOutbox.delete(opId);
+      });
+      return res.expense;
+    } catch (err) {
+      if (!(err instanceof NetworkOfflineError)) {
+        await offlineDb.expenses.delete(id);
+        await offlineDb.syncOutbox.delete(opId);
+        throw err;
+      }
+    }
+  }
+
+  return localExpense;
+}
+
+export async function retryOutboxOperation(opId: string): Promise<void> {
+  const rec = await offlineDb.syncOutbox.get(opId);
+  if (rec) {
+    await offlineDb.syncOutbox.put({ ...rec, status: 'PENDING', last_error: undefined });
+  }
+}
+
+export async function discardOutboxOperation(opId: string): Promise<void> {
+  await offlineDb.syncOutbox.delete(opId);
 }
 
 export interface SyncRunSummary {
@@ -296,12 +414,6 @@ export interface SyncRunSummary {
 
 let activeSyncPromise: Promise<SyncRunSummary> | null = null;
 
-/**
- * Full Offline -> Online Bidirectional Sync Engine:
- * 1. Pushes all PENDING operations from IndexedDB syncOutbox to POST /api/sync/push.
- * 2. Reconciles server responses (APPLIED / DUPLICATE / REJECTED).
- * 3. Pulls latest catalog, orders, and active shift via GET /api/sync/pull.
- */
 export async function syncWithServer(): Promise<SyncRunSummary> {
   if (activeSyncPromise) return activeSyncPromise;
 
@@ -322,11 +434,7 @@ export async function syncWithServer(): Promise<SyncRunSummary> {
     let pushedDuplicates = 0;
     let pushedRejected = 0;
 
-    // 1. Push pending outbox records in chronological order
-    const pendingOps = await offlineDb.syncOutbox
-      .where('status')
-      .equals('PENDING')
-      .sortBy('created_at');
+    const pendingOps = await offlineDb.syncOutbox.where('status').equals('PENDING').sortBy('created_at');
 
     if (pendingOps.length > 0) {
       const pushRes = await apiClient.syncPush(
@@ -364,16 +472,19 @@ export async function syncWithServer(): Promise<SyncRunSummary> {
       }
     }
 
-    // 2. Pull latest server state (catalog, orders, active shift)
-    const lastSync = await getMeta<string>('last_sync_at');
-    const pullRes = await apiClient.syncPull(lastSync ? null : null); // Pull full snapshot to stay 100% consistent across devices
+    const pullRes = await apiClient.syncPull(null);
 
     await offlineDb.transaction(
       'rw',
-      offlineDb.categories,
-      offlineDb.products,
-      offlineDb.orders,
-      offlineDb.cashShifts,
+      [
+        offlineDb.categories,
+        offlineDb.products,
+        offlineDb.orders,
+        offlineDb.cashShifts,
+        offlineDb.expenses,
+        offlineDb.ingredients,
+        offlineDb.customers,
+      ],
       async () => {
         if (pullRes.categories.length > 0) {
           await offlineDb.categories.clear();
@@ -383,7 +494,6 @@ export async function syncWithServer(): Promise<SyncRunSummary> {
           await offlineDb.products.clear();
           await offlineDb.products.bulkPut(pullRes.products);
         }
-        // Merge server orders while preserving any still-pending local orders
         for (const srvOrder of pullRes.orders) {
           const local = await offlineDb.orders.get(srvOrder.id);
           if (!local || local.sync_state !== 'PENDING') {
@@ -393,9 +503,23 @@ export async function syncWithServer(): Promise<SyncRunSummary> {
         if (pullRes.active_shift) {
           await offlineDb.cashShifts.put(pullRes.active_shift);
         }
+        if (pullRes.expenses) {
+          await offlineDb.expenses.bulkPut(pullRes.expenses);
+        }
+        if (pullRes.ingredients) {
+          await offlineDb.ingredients.clear();
+          await offlineDb.ingredients.bulkPut(pullRes.ingredients);
+        }
+        if (pullRes.customers) {
+          await offlineDb.customers.clear();
+          await offlineDb.customers.bulkPut(pullRes.customers);
+        }
       }
     );
 
+    if (pullRes.settings) {
+      await setMeta('business_settings', pullRes.settings);
+    }
     await setMeta('last_sync_at', pullRes.server_time);
 
     return {

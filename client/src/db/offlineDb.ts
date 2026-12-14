@@ -1,9 +1,19 @@
 import Dexie, { type Table } from 'dexie';
-import type { AuthUser, CashShift, Category, Order, Product } from '@sabor/shared';
+import type {
+  AuthUser,
+  BusinessSettings,
+  CashExpense,
+  CashShift,
+  Category,
+  Customer,
+  Ingredient,
+  Order,
+  Product,
+} from '@sabor/shared';
 
 export interface OutboxRecord {
   op_id: string;
-  entity: 'ORDER' | 'ORDER_STATUS' | 'CASH_SHIFT';
+  entity: 'ORDER' | 'ORDER_STATUS' | 'CASH_SHIFT' | 'CLOSE_SHIFT' | 'CASH_EXPENSE';
   payload: Record<string, unknown>;
   status: 'PENDING' | 'SYNCED' | 'FAILED';
   retries: number;
@@ -21,6 +31,9 @@ export class SaborOfflineDB extends Dexie {
   products!: Table<Product, string>;
   orders!: Table<Order, string>;
   cashShifts!: Table<CashShift, string>;
+  expenses!: Table<CashExpense, string>;
+  ingredients!: Table<Ingredient, string>;
+  customers!: Table<Customer, string>;
   syncOutbox!: Table<OutboxRecord, string>;
   meta!: Table<MetaRecord, string>;
 
@@ -31,6 +44,17 @@ export class SaborOfflineDB extends Dexie {
       products: 'id, category_id, available, updated_at',
       orders: 'id, idempotency_key, status, sync_state, created_at',
       cashShifts: 'id, status, opened_at',
+      syncOutbox: 'op_id, status, entity, created_at',
+      meta: 'key',
+    });
+    this.version(2).stores({
+      categories: 'id, sort_order, slug',
+      products: 'id, category_id, available, updated_at',
+      orders: 'id, idempotency_key, status, sync_state, created_at',
+      cashShifts: 'id, status, opened_at',
+      expenses: 'id, shift_id, created_at',
+      ingredients: 'id, stock_qty',
+      customers: 'id, phone, name',
       syncOutbox: 'op_id, status, entity, created_at',
       meta: 'key',
     });
@@ -58,6 +82,10 @@ export async function setCachedUser(user: AuthUser | null): Promise<void> {
   } else {
     await setMeta('cached_user', user);
   }
+}
+
+export async function getCachedSettings(): Promise<BusinessSettings | null> {
+  return getMeta<BusinessSettings>('business_settings');
 }
 
 export async function getPendingOutboxCount(): Promise<number> {

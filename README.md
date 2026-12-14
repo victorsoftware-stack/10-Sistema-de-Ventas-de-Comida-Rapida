@@ -1,78 +1,52 @@
-# 🍔 Sabor de Barrio POS · Comidas Rápidas (Offline-First → Online)
+# 🍔 Sabor de Barrio POS · Comidas Rápidas (Suite Completa Offline-First → Online)
 
-Sistema completo de **Punto de Venta (POS)** y **Estudio Generador de Flyers / Posts Promocionales para Redes Sociales y WhatsApp**, diseñado para negocios de comidas rápidas de barrio en **Pesos Colombianos (COP)**.
+Sistema completo de **Punto de Venta (POS)**, **Menú Digital QR Público**, **Inventario de Insumos**, **CRM de Domicilios** y **Estudio Generador de Flyers PNG para Redes Sociales y WhatsApp**, diseñado para negocios de comidas rápidas de barrio en **Pesos Colombianos (COP)**.
 
 ## ✨ Características Principales
 
-- **Menú Variado de Barrio (24 productos en 6 categorías)**: Hamburguesas, Perros Calientes, Salchipapas y Alitas, Combos, Bebidas/Malteadas y Postres/Antojos, con ilustraciones locales apetitosas 100% offline.
-- **Interfaz Apetitosa y Tipografía Informal**: Fuentes locales empaquetadas (`Fredoka` + `Nunito`) con paleta inspirada en parrilla, kétchup, queso cheddar y carbón.
-- **Modo Luz (Día) y Modo Noche (Oscuro)**: Cambio instantáneo persistido en navegador y sin parpadeo al recargar (`theme-init.js` compatible con CSP estricta).
-- **Bilingüe Español / Inglés (`ES` | `EN`)**: Traduce toda la interfaz, los nombres/descripciones de cada plato, los tickets imprimibles y los flyers promocionales.
-- **Moneda Colombiana (`COP`)**: Precios en pesos enteros (`$16.500 COP`), botones rápidos de billetes colombianos (`$2.000` a `$100.000`), cálculo automático de cambio/vuelto y medios de pago (`Efectivo`, `Nequi / Daviplata / Transferencia`, `Tarjeta`).
+- **Fotografías Reales Apetitosas + Subida Segura de Fotos**: 11 fotografías comerciales reales locales (`client/public/images/*.jpg`) empaquetadas para uso **100% offline**, además de carga de fotos propias del local desde el panel Admin con validación de firma binaria (*magic bytes* PNG/JPG/WebP anti-malware/XSS).
+- **Menú Variado de Barrio (24 productos en 6 categorías)**: Hamburguesas, Perros Calientes, Salchipapas/Alitas, Combos del Barrio, Bebidas/Malteadas y Postres/Antojos.
+- **Interfaz Apetitosa, Tipografía Informal, Día/Noche y ES/EN**: Fuentes locales (`Fredoka` + `Nunito`), temas Día y Noche sin parpadeo y soporte bilingüe completo Español / Inglés en UI, catálogo, recibos y flyers.
+- **Moneda Colombiana (`COP`) + QR Nequi/Daviplata + DIAN POS**: Precios en pesos enteros, billetes rápidos colombianos (`$2.000` a `$100.000`), QR dinámico de pago Nequi/Daviplata en caja, resolución DIAN POS con código CUDS en recibos e **impresión térmica ESC/POS 58mm/80mm** (vía Web Serial API o descarga `.escpos.bin`).
 - **Arquitectura Offline-First → Online**:
-  - **IndexedDB (Dexie.js)** + **PWA Service Worker (`sw.js`)** en el cliente.
-  - **Outbox Pattern idempotente**: las ventas hechas sin internet se guardan en local, emiten ticket al instante y se sincronizan automáticamente (`POST /api/sync/push` + `GET /api/sync/pull`) al reconectarse, sin duplicar jamás una orden.
-  - Interruptor **Simular Offline / Volver Online** integrado en la barra superior.
-- **Estudio de Post / Flyer Promocional para Redes y WhatsApp**:
-  - Renderizado HD en Canvas 100% offline y descarga en **PNG** en 3 formatos: **Instagram Post (1:1)**, **WhatsApp Estado / Story (9:16)** y **Tarjeta Oferta Flash (4:3)**.
-  - 3 paletas visuales y generador automático de texto promocional con precios COP listo para copiar o enviar por WhatsApp.
-- **Base de Datos Relacional**:
-  - SQLite (`node:sqlite`, modo WAL, llaves foráneas) listo para ejecutar sin instalaciones externas, más migración lista para producción en PostgreSQL (`server/src/db/schema.postgres.sql`).
-- **Seguridad OWASP Top 10 (A01–A10)**:
-  - RBAC (`ADMIN` / `CASHIER`), prevención de IDOR, hashes `scrypt` con sal y comparación en tiempo constante, cookies `HttpOnly; SameSite=Strict`, consultas SQL 100% parametrizadas, validación estricta con **Zod v4**, recálculo canónico de precios en servidor (anti-*price tampering*), `Helmet` CSP estricta, CORS por lista blanca, rate-limiting en login (`429`), auditoría sanitizada (`audit_logs`) y validación anti-SSRF en rutas de imagen.
+  - **IndexedDB (Dexie v2)** + **PWA Service Worker (`sw.js` v2)** con caché de todas las fotografías reales.
+  - Cola persistente `syncOutbox` idempotente para **ventas, estados de cocina, apertura/cierre de turno y egresos de caja**, con botones de **Reintentar / Descartar** ante conflictos y simulador Offline integrado.
+- **Inventario de Insumos y Recetas**: Descuento automático de pan, carne, salchichas, papas, queso, tocineta, bebidas y postres por cada venta, restauración automática al cancelar y alertas de *Stock Bajo / Agotado*.
+- **Caja Diaria, Egresos, Arqueo y Reportes Excel/PDF**: Registro de gastos menores desde caja (insumos, domiciliarios, servicios), arqueo con cálculo exacto de **sobrante/faltante**, exportación **CSV/Excel** (con defensa contra *CSV Formula Injection*) y vista imprimible PDF.
+- **CRM de Clientes Frecuentes y Despacho de Domicilios**: Directorio de vecinos con dirección/barrio/tarifa de domicilio, asignación de domiciliario en tablero de cocina y aviso directo por WhatsApp (*"Tu pedido va en camino"*).
+- **Menú Digital Público QR (`/menu`)**: Portal público sin login para mesas o WhatsApp donde el cliente ve fotos reales y envía pedidos directo al tablero de cocina o por WhatsApp, más generador de **QR imprimible para mesas**.
+- **Estudio de Post / Flyer Promocional HD**: Renderizado en Canvas 100% offline con fotos reales en formatos **Instagram Post (1:1)**, **WhatsApp Estado / Story (9:16)** y **Oferta Flash (4:3)** + texto promocional listo para WhatsApp.
+- **Usuarios, Roles, Backup y CI/CD**: Gestión de cajeros/admins, cambio de contraseña, revocación de JWT en servidor al cerrar sesión (`revoked_tokens`), descarga de backup atómico SQLite (`VACUUM INTO`), esquema PostgreSQL listo ([schema.postgres.sql](server/src/db/schema.postgres.sql)), Docker Compose (`Dockerfile` + `docker-compose.yml`) y pipeline **GitHub Actions CI/CD** (`.github/workflows/ci.yml`).
+- **Seguridad OWASP Top 10 (A01–A10)**: RBAC + anti-IDOR, `scrypt` con sal, cookies `HttpOnly; SameSite=Strict`, JWT HS256 con revocación por `jti`, SQL parametrizado + Zod v4, recálculo canónico en servidor, Helmet CSP estricta, rate-limiting (`429`), auditoría sanitizada (`audit_logs`) y validación anti-SSRF / anti-polyglot.
 
 ---
 
 ## 🚀 Inicio Rápido
 
-### 1. Instalar dependencias
 ```bash
 npm install
-```
-
-### 2. Ejecutar en modo desarrollo (API + Cliente)
-```bash
-npm run dev
-```
-- Frontend Vite: `http://localhost:5173`
-- Backend API: `http://localhost:4000`
-
-### 3. Compilar y ejecutar en modo producción (un solo servidor en el puerto 4000)
-```bash
 npm run build
 npm start
 ```
-Abrir en el navegador: `http://localhost:4000`
+
+- **POS Principal**: `http://localhost:4000`
+- **Menú Digital QR Público (clientes)**: `http://localhost:4000/menu`
+- **Modo desarrollo (Hot Reload)**: `npm run dev` (Web `:5173` + API `:4000`)
+- **Docker + PostgreSQL**: `docker compose up --build`
 
 ### Cuentas Demo Semilla
-| Rol | Usuario | Contraseña | Permisos |
-| :--- | :--- | :--- | :--- |
-| **Administrador** | `admin` | `BarrioAdmin2026!` | POS, Cocina, Caja/Sync, Flyers, Menú Admin, Auditoría OWASP |
-| **Cajero/a** | `cajero` | `BarrioCaja2026!` | POS, Cocina, Caja/Sync, Flyers |
+| Rol | Usuario | Contraseña |
+| :--- | :--- | :--- |
+| **Administrador** | `admin` | `BarrioAdmin2026!` |
+| **Cajero/a** | `cajero` | `BarrioCaja2026!` |
 
 ---
 
-## 🧪 Pruebas Automatizadas (Funcionalidad y Seguridad OWASP Top 10)
+## 🧪 Pruebas Automatizadas (Funcionalidad + OWASP Top 10)
 
 ```bash
-# Todas las pruebas (funcionales + sincronización offline/online + seguridad OWASP)
-npm test
-
-# Solo pruebas funcionales y de sincronización Offline -> Online
+npm test              # Todas las pruebas (funcionales + sync offline + OWASP Top 10)
 npm run test:functional
-
-# Solo suite de seguridad OWASP Top 10 (A01 - A10)
 npm run test:security
-
-# Auditoría de dependencias (OWASP A06)
-npm audit
+npm audit             # Auditoría de dependencias (OWASP A06)
 ```
-
----
-
-## 📁 Estructura del Proyecto
-
-- `shared/`: Tipos TypeScript, validaciones Zod estrictas y formateador `COP`.
-- `server/`: API Express + TypeScript, base de datos SQLite (+ esquema PostgreSQL), motor de sincronización idempotente y middlewares OWASP Top 10.
-- `client/`: Aplicación React 19 + Tailwind CSS v4 + Zustand + Dexie.js IndexedDB + Service Worker PWA + Estudio de Flyers PNG.
-- `tests/`: Pruebas unitarias, integración API, sincronización Offline → Online y suite OWASP Top 10.

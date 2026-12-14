@@ -1,18 +1,22 @@
-const CACHE_NAME = 'sabor-barrio-pos-v1';
+const CACHE_NAME = 'sabor-barrio-pos-v2';
 
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
+  '/theme-init.js',
   '/icons/logo.svg',
-  '/images/burger.svg',
-  '/images/chicken-burger.svg',
-  '/images/hotdog.svg',
-  '/images/salchipapa.svg',
-  '/images/wings.svg',
-  '/images/combo.svg',
-  '/images/drinks.svg',
-  '/images/desserts.svg',
+  '/images/burger.jpg',
+  '/images/chicken-burger.jpg',
+  '/images/choriperro.jpg',
+  '/images/hotdog.jpg',
+  '/images/salchipapa.jpg',
+  '/images/loaded-fries.jpg',
+  '/images/wings.jpg',
+  '/images/combo.jpg',
+  '/images/drinks.jpg',
+  '/images/juice.jpg',
+  '/images/desserts.jpg',
 ];
 
 self.addEventListener('install', (event) => {
@@ -35,13 +39,16 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  // Security: Never cache authenticated API endpoints inside Service Worker cache
   if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) {
     return;
   }
 
-  // Static images & fonts: Cache-first for instant offline food visuals
-  if (url.pathname.startsWith('/images/') || url.pathname.startsWith('/icons/') || url.pathname.startsWith('/assets/')) {
+  if (
+    url.pathname.startsWith('/images/') ||
+    url.pathname.startsWith('/uploads/') ||
+    url.pathname.startsWith('/icons/') ||
+    url.pathname.startsWith('/assets/')
+  ) {
     event.respondWith(
       caches.match(request).then(
         (cached) =>
@@ -58,7 +65,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // App shell: Network-first with offline cache fallback
   event.respondWith(
     fetch(request)
       .then((res) => {
