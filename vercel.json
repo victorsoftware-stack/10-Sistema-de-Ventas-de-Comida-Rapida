@@ -4,7 +4,7 @@
   "outputDirectory": "client/dist",
   "functions": {
     "api/index.ts": {
-      "includeFiles": "server/dist/**",
+      "includeFiles": "{server,shared}/dist/**",
       "maxDuration": 30
     }
   },
