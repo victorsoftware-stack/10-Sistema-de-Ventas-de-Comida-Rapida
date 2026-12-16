@@ -27,22 +27,35 @@ export function loadConfig(overrides: Partial<ServerConfig> = {}): ServerConfig 
   }
 
   const rawCors = process.env.CORS_ORIGIN ?? 'http://localhost:5173,http://127.0.0.1:5173,http://localhost:4000';
+  const vercelOrigins = [
+    process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '',
+    process.env.VERCEL_BRANCH_URL ? `https://${process.env.VERCEL_BRANCH_URL}` : '',
+    process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : '',
+  ].filter(Boolean);
+
   const corsOrigins =
     overrides.corsOrigins ??
-    rawCors
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
+    Array.from(
+      new Set([
+        ...rawCors
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
+        ...vercelOrigins,
+      ])
+    );
+
+  const defaultDbPath =
+    process.env.VERCEL === '1'
+      ? '/tmp/sabor_barrio.sqlite'
+      : path.resolve(__dirname, '../data/sabor_barrio.sqlite');
 
   return {
     nodeEnv,
     port: overrides.port ?? Number(process.env.PORT ?? 4000),
     corsOrigins,
     jwtSecret,
-    databasePath:
-      overrides.databasePath ??
-      process.env.DATABASE_PATH ??
-      path.resolve(__dirname, '../data/sabor_barrio.sqlite'),
+    databasePath: overrides.databasePath ?? process.env.DATABASE_PATH ?? defaultDbPath,
     cookieName: overrides.cookieName ?? 'sabor_pos_token',
     loginRateLimitMax: overrides.loginRateLimitMax ?? 5,
     loginRateLimitWindowMs: overrides.loginRateLimitWindowMs ?? 15 * 60 * 1000,

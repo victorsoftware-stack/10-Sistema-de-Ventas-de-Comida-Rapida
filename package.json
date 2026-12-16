@@ -2,6 +2,9 @@
   "name": "sabor-de-barrio-pos",
   "version": "1.0.0",
   "private": true,
+  "engines": {
+    "node": "24.x"
+  },
   "description": "POS Offline-First -> Online para comidas rapidas de barrio con generador de flyers, bilingue ES/EN, tema Dia/Noche y seguridad OWASP Top 10",
   "workspaces": [
     "shared",

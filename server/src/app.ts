@@ -88,9 +88,9 @@ export function createApp(overrides: Partial<ServerConfig> = {}): AppInstance {
     res.status(404).json({ error: 'API endpoint not found', code: 'NOT_FOUND' });
   });
 
-  // Serve compiled SPA static files (supports /menu public QR route and / POS route)
+  // Serve compiled SPA static files in standalone/Docker mode (on Vercel, Edge CDN serves client/dist)
   const clientDist = path.resolve(__dirname, '../../client/dist');
-  if (fs.existsSync(clientDist)) {
+  if (process.env.VERCEL !== '1' && fs.existsSync(clientDist)) {
     app.use(express.static(clientDist));
     app.get('*', (_req, res) => {
       res.sendFile(path.join(clientDist, 'index.html'));

@@ -6,6 +6,7 @@ server/data/*.sqlite-shm
 server/data/uploads/
 .env
 .env.local
+.vercel/
 coverage/
 *.log
 .DS_Store
